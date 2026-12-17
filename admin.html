@@ -1,84 +1,216 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>樂樂遊戲館 · 後台</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<title>樂樂遊戲館 · 爸媽管理後台</title>
+<link rel="icon" href="assets/images/icon-32.png" sizes="32x32">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
-<body>
-<header>
-  <div><h1>後台統計</h1><p>只有管理者能登入。</p></div>
-  <div class="bar"><a href="index.html">← 回遊戲大廳</a><button id="out" hidden>登出</button></div>
-</header>
-<div class="status" id="st" role="status"></div>
-<main>
-  <section class="box" id="login">
+<body class="adm">
+<header class="top"><div class="in">
+  <a class="brand" href="index.html"><img src="assets/images/logo.webp" alt="" width="40" height="40"><span><b>爸媽管理後台</b><small>樂樂遊戲館</small></span></a>
+  <a class="btn" href="index.html">← 回網站</a><button id="out" hidden>登出</button>
+</div></header>
+<main class="in" id="main">
+  <p class="meta" id="st" role="status" style="min-height:1.6em;margin:10px 0 0"></p>
+  <section class="box" id="login" style="max-width:460px;margin-top:20px">
     <h2>管理者登入</h2>
-    <form id="lf" class="row"><input id="em" type="email" autocomplete="username" placeholder="Email" aria-label="Email" required><input id="pw" type="password" autocomplete="current-password" placeholder="密碼" aria-label="密碼" required><button>登入</button></form>
+    <form id="lf" style="display:grid;gap:10px">
+      <input id="em" type="email" autocomplete="username" placeholder="Email" aria-label="Email" required>
+      <input id="pw" type="password" autocomplete="current-password" placeholder="密碼" aria-label="密碼" required>
+      <button class="pri">登入</button>
+    </form>
   </section>
+
   <div id="panel" hidden>
-    <section class="box"><h2>總覽</h2><div class="kpi" id="kpi"></div></section>
-    <section class="box">
-      <h2>待審核留言</h2>
-      <ul class="lst" id="pend"></ul>
+    <div class="tabs" role="tablist" id="tabs">
+      <button role="tab" data-t="ov" aria-selected="true">📊 總覽</button><button role="tab" data-t="games" aria-selected="false">🎮 遊戲</button><button role="tab" data-t="add" aria-selected="false">➕ 新增遊戲</button>
+      <button role="tab" data-t="cm" aria-selected="false">💬 留言 <span id="pendn"></span></button><button role="tab" data-t="sug" aria-selected="false">✉️ 建議 <span id="sugn"></span></button>
+      <button role="tab" data-t="diary" aria-selected="false">📔 日記</button><button role="tab" data-t="poll" aria-selected="false">🗳️ 投票</button><button role="tab" data-t="chal" aria-selected="false">🏆 挑戰</button>
+      <button role="tab" data-t="set" aria-selected="false">⚙️ 設定</button><button role="tab" data-t="bak" aria-selected="false">💾 備份</button>
+    </div>
+
+    <section data-p="ov">
+      <div class="box">
+        <div class="sh"><h2>網站數據</h2><label class="meta">期間 <select id="days" style="width:auto"><option value="7">最近 7 天</option><option value="30" selected>最近 30 天</option><option value="90">最近 90 天</option><option value="365">最近一年</option></select></label></div>
+        <div class="kpi" id="kpi"></div>
+        <p class="meta">「裝置」與「回訪」以瀏覽器隨機代號估算（清除瀏覽資料或換瀏覽器會被當成新裝置），不是真實人數。「點擊開始玩」＝按下開始遊玩，遊戲在 claude.ai 執行，無法知道實際玩了多久。</p>
+        <h3>每日訪客（藍）與點擊開始玩（紫）</h3>
+        <div class="chart" id="chart" role="img" aria-label="每日訪客與點擊開始玩長條圖"></div>
+        <p class="meta" id="chartnote"></p>
+      </div>
+      <div class="box"><h2>期間內最常被點開的遊戲</h2><div class="scroll"><table id="top"><thead><tr><th>#</th><th>遊戲</th><th>點擊開始玩</th><th>不重複裝置（估）</th></tr></thead><tbody></tbody></table></div></div>
+      <div class="box"><h2>累積互動</h2><div class="kpi" id="kpi2"></div></div>
     </section>
-    <section class="box">
-      <h2>遊戲排名</h2>
-      <p class="meta">排名分數＝平均星數 × 評分人數 ＋ 按讚數 ＋ 留言數 × 0.5（分數越高越受歡迎）。</p>
-      <p><button id="rt">重新抓取全部預覽圖</button> <span class="meta" id="rtmsg">樂樂更新遊戲後，按這裡讓方塊換成新畫面。</span></p>
-      <div class="scroll"><table id="rank"><thead><tr><th>#</th><th>遊戲</th><th>分數</th><th>讚</th><th>平均星</th><th>星等分布（1→5）</th><th>留言</th><th></th></tr></thead><tbody></tbody></table></div>
+
+    <section data-p="games" hidden>
+      <div class="box">
+        <h2>遊戲管理</h2>
+        <p class="meta">「待確認」＝分類是系統依名稱猜的，請按「編輯」確認後儲存。隱藏的遊戲不會出現在網站上（資料保留）。</p>
+        <p><button id="rt">重新抓取全部預覽圖</button> <span class="meta" id="rtmsg">樂樂更新遊戲後，按這裡讓圖片換成新畫面（自己上傳或連結的圖片不會被蓋掉）。</span></p>
+        <div class="scroll"><table id="gt"><thead><tr><th>遊戲</th><th>狀態</th><th>點擊開始玩</th><th>讚</th><th>平均星</th><th>星等分布 1→5</th><th>留言</th><th>操作</th></tr></thead><tbody></tbody></table></div>
+      </div>
     </section>
-    <section class="box">
-      <h2>收到的建議</h2>
-      <ul class="lst" id="sugl"></ul>
+
+    <section data-p="add" hidden>
+      <div class="box">
+        <h2>新增遊戲</h2>
+        <form id="addf" style="display:grid;gap:10px">
+          <div class="fg">
+            <label>遊戲連結<input id="aurl" placeholder="https://claude.ai/artifact/…" required></label>
+            <label>遊戲名稱<input id="atitle" required maxlength="60"></label>
+            <label>表情符號（沒有圖片時才用）<input id="aico" maxlength="4" placeholder="🎮"></label>
+          </div>
+          <p class="meta" id="apmsg" style="margin:0">貼上遊戲連結後，會自動抓 claude.ai 的預覽圖。</p>
+          <label class="lb">圖片網址（自動抓不到、或想換別張圖時才填）<input id="aimg" placeholder="https://…"></label>
+          <div class="ced" id="aced" hidden><div class="cbox"><img alt="遊戲圖片預覽" draggable="false"></div>
+            <div><label>放大 <input type="range" min="1" max="4" step="0.05" value="1"></label> <button type="button" class="sm crs">重設</button>
+            <p class="meta">在圖上按住拖曳，選要顯示的部分。</p></div></div>
+          <div><button class="pri">新增</button></div>
+        </form>
+        <p class="meta" id="amsg" role="status"></p>
+        <p class="meta">新增後到「遊戲」分頁按「編輯」補上介紹、玩法、分類與支援裝置。分享頁（g/遊戲代號/）會在 6 小時內自動產生；在那之前分享連結也能用，只是 LINE 預覽圖會是網站預設圖。</p>
+      </div>
     </section>
-    <section class="box">
-      <h2>已顯示的留言</h2>
-      <ul class="lst" id="cml"></ul>
+
+    <section data-p="cm" hidden>
+      <div class="box"><h2>待審核留言</h2><ul class="lst" id="pend"></ul></div>
+      <div class="box"><h2>已顯示的留言</h2><ul class="lst" id="cml"></ul></div>
     </section>
-    <section class="box">
-      <h2>新增遊戲</h2>
-      <form id="addf">
-        <div class="row4">
-          <input id="aurl" placeholder="貼上遊戲連結 https://claude.ai/artifact/…" aria-label="遊戲連結" required>
-          <input id="atitle" placeholder="遊戲名稱" aria-label="遊戲名稱" required maxlength="60">
-          <input id="aico" placeholder="表情符號" aria-label="表情符號（沒有圖片時才用）" maxlength="4">
-          <button>新增</button>
-        </div>
-        <p class="meta" id="apmsg">貼上遊戲連結後，會自動抓 claude.ai 的預覽圖。</p>
-        <input id="aimg" placeholder="圖片網址 https://…（自動抓不到、或想換別張圖時才填）" aria-label="圖片網址">
-        <div class="ced" id="aced" hidden><div class="cbox"><img alt="遊戲圖片預覽" draggable="false"></div>
-          <div><label>放大 <input type="range" min="1" max="4" step="0.05" value="1"></label> <button type="button" class="sm crs">重設</button>
-          <p class="meta">在圖上按住拖曳，選方塊要顯示的部分。</p></div></div>
-      </form>
-      <div class="meta" id="amsg" role="status"></div>
+
+    <section data-p="sug" hidden>
+      <div class="box">
+        <h2>收到的建議</h2>
+        <p class="meta">建議只有爸媽看得到。想公開進度時，勾「公開到點子牆」並<b>用自己的話改寫</b>（不要放原作者的暱稱或個人資訊）。</p>
+        <div class="filters"><div class="row">
+          <select id="sfc" style="width:auto" aria-label="分類"><option value="">全部分類</option></select>
+          <select id="sfs" style="width:auto" aria-label="狀態"><option value="">全部狀態</option></select></div></div>
+        <ul class="lst" id="sugl"></ul>
+      </div>
+    </section>
+
+    <section data-p="diary" hidden>
+      <div class="box">
+        <h2 id="pfh">寫一篇開發日記</h2>
+        <form id="pf" style="display:grid;gap:10px">
+          <input type="hidden" id="pid">
+          <div class="fg"><label>標題<input id="ptitle" maxlength="80" required></label>
+            <label>分類<select id="pcat"></select></label>
+            <label>相關遊戲（可不選）<select id="pgame"><option value="">（無）</option></select></label></div>
+          <label class="lb">內容<textarea id="pbody" maxlength="5000" required style="min-height:180px" placeholder="今天我做了…"></textarea></label>
+          <p class="notice">請不要寫到樂樂的真實姓名、學校、住址、固定行程或照片。</p>
+          <div class="ck"><label><input type="checkbox" id="ppub"> 公開（不勾＝存成草稿，只有後台看得到）</label></div>
+          <div><button class="pri">儲存</button> <button type="button" id="pnew">清空重寫</button></div>
+        </form>
+      </div>
+      <div class="box"><h2>所有日記</h2><ul class="lst" id="postl"></ul></div>
+    </section>
+
+    <section data-p="poll" hidden>
+      <div class="box">
+        <h2>建立新投票</h2>
+        <form id="vf" style="display:grid;gap:10px">
+          <div class="fg"><label>題目<input id="vq" maxlength="100" required placeholder="下一款遊戲你想玩什麼？"></label>
+            <label>截止時間（可不填）<input id="vclose" type="datetime-local"></label></div>
+          <label class="lb">選項（一行一個，2～8 個）<textarea id="vopts" required placeholder="太空射擊&#10;恐龍冒險&#10;賽車遊戲"></textarea></label>
+          <div><button class="pri">建立投票</button></div>
+        </form>
+        <p class="meta">首頁只顯示最新一個「進行中」且還沒截止的投票。每台裝置只能投一票。</p>
+      </div>
+      <div class="box"><h2>投票紀錄與結果</h2><ul class="lst" id="polll"></ul></div>
+    </section>
+
+    <section data-p="chal" hidden>
+      <div class="box">
+        <h2>新增每週挑戰</h2>
+        <form id="cf2" style="display:grid;gap:10px">
+          <div class="fg"><label>挑戰遊戲<select id="cgame" required></select></label>
+            <label>開始日<input id="cstart" type="date" required></label><label>結束日<input id="cend" type="date" required></label></div>
+          <label class="lb">挑戰目標<input id="cgoal" maxlength="200" required placeholder="例如：不碰到任何障礙物，撐過 60 秒！"></label>
+          <div><button class="pri">新增挑戰</button></div>
+        </form>
+        <p class="meta">遊戲目前無法自動回傳分數，所以網站不會顯示成績排行榜，只顯示挑戰目標。</p>
+      </div>
+      <div class="box"><h2>所有挑戰</h2><ul class="lst" id="chall"></ul></div>
+    </section>
+
+    <section data-p="set" hidden>
+      <div class="box">
+        <h2>贊助功能（預設關閉）</h2>
+        <p class="notice">開啟前請先看《贊助開啟準備清單》。必須先填好 https 開頭的第三方收款網址，系統才允許開啟。網站本身不處理任何付款。</p>
+        <form id="sf" style="display:grid;gap:10px;margin-top:10px">
+          <div class="ck"><label><input type="checkbox" id="don"> 開啟贊助（導覽列會出現「支持樂樂」）</label></div>
+          <label class="lb">第三方收款頁網址<input id="donurl" placeholder="https://…" maxlength="500"></label>
+          <label class="lb">贊助頁補充說明（可不填）<input id="donnote" maxlength="200"></label>
+          <div><button class="pri">儲存設定</button></div>
+        </form>
+        <p class="meta" id="sfmsg" role="status"></p>
+      </div>
+    </section>
+
+    <section data-p="bak" hidden>
+      <div class="box">
+        <h2>匯出備份</h2>
+        <p>下載一個 JSON 檔，包含遊戲、更新紀錄、留言、建議、日記、投票題目與選項、挑戰、設定與互動紀錄。為了保護隱私，資料庫不讓任何人讀取每一筆按讚、評分、投票的明細，所以這三項只會備份總數（在 games 的統計裡）。建議每月備份一次，或在執行資料庫修改前先備份。</p>
+        <button class="pri" id="bk">下載備份檔</button> <span class="meta" id="bkmsg" role="status"></span>
+      </div>
     </section>
   </div>
 </main>
 
-<dialog id="picd" aria-labelledby="pdt">
-  <h2 id="pdt">更換圖片</h2>
-  <input id="pimg" placeholder="圖片網址 https://…" aria-label="圖片網址">
-  <p class="meta" id="pmsg"></p>
-  <div class="ced" id="pced" hidden><div class="cbox"><img alt="遊戲圖片預覽" draggable="false"></div>
-          <div><label>放大 <input type="range" min="1" max="4" step="0.05" value="1"></label> <button type="button" class="sm crs">重設</button>
-          <p class="meta">在圖上按住拖曳，選方塊要顯示的部分。</p></div></div>
-  <p class="acts"><button id="psave">儲存</button> <button class="sm" id="pauto" type="button">改回自動預覽圖</button> <button class="sm" id="pclose" type="button">取消</button></p>
+<dialog id="ged" aria-labelledby="gedt">
+  <h2 id="gedt">編輯遊戲</h2>
+  <form id="gef" style="display:grid;gap:10px;margin-top:10px">
+    <div class="fg"><label>遊戲名稱<input id="ge-title" maxlength="60" required></label><label>表情符號<input id="ge-icon" maxlength="4"></label>
+      <label>難度<select id="ge-diff"><option value="">（不標示）</option><option value="easy">簡單</option><option value="normal">普通</option><option value="hard">困難</option></select></label>
+      <label>上架日期<input id="ge-rel" type="date" required></label></div>
+    <label class="lb">遊戲介紹（給玩家看的）<textarea id="ge-desc" maxlength="600"></textarea></label>
+    <label class="lb">怎麼玩（操作方式）<textarea id="ge-ctrl" maxlength="600" placeholder="例如：方向鍵移動，空白鍵跳躍"></textarea></label>
+    <div class="lb">分類<div class="ck" id="ge-cats"></div></div>
+    <div class="lb">支援裝置<div class="ck" id="ge-devs"></div></div>
+    <div class="ck"><label><input type="checkbox" id="ge-feat"> 本週推薦／主打</label><label><input type="checkbox" id="ge-hide"> 隱藏（暫時下架，資料保留）</label></div>
+    <label class="lb">推薦理由（首頁顯示，可不填）<input id="ge-why" maxlength="80"></label>
+    <p class="meta" style="margin:0">連結：<a id="ge-url" target="_blank" rel="noopener"></a></p>
+    <div class="dlgacts"><button type="button" class="sm" id="ge-x">取消</button><button class="pri">儲存（確認分類）</button></div>
+  </form>
 </dialog>
 
-<script src="fx.js?v=9"></script>
-<script src="config.js?v=9"></script>
-<script src="common.js?v=9"></script>
+<dialog id="picd" aria-labelledby="pdt">
+  <h2 id="pdt">更換圖片</h2>
+  <div class="fg" style="margin-top:10px"><label>圖片網址<input id="pimg" placeholder="https://…"></label>
+    <label>或從電腦上傳圖片（自動轉成 WebP）<input id="pfile" type="file" accept="image/png,image/jpeg,image/webp,image/avif"></label></div>
+  <p class="meta" id="pmsg"></p>
+  <div class="ced" id="pced" hidden><div class="cbox"><img alt="遊戲圖片預覽" draggable="false"></div>
+    <div><label>放大 <input type="range" min="1" max="4" step="0.05" value="1"></label> <button type="button" class="sm crs">重設</button>
+    <p class="meta">在圖上按住拖曳，選要顯示的部分。</p></div></div>
+  <div class="dlgacts"><button class="sm" id="pauto" type="button">改回自動預覽圖</button><button class="sm" id="pclose" type="button">取消</button><button class="pri" id="psave" type="button">儲存</button></div>
+</dialog>
+
+<dialog id="upd" aria-labelledby="updt">
+  <h2 id="updt">發布更新</h2>
+  <form id="uf" style="display:grid;gap:10px;margin-top:10px">
+    <div class="fg"><label>新版本號（可不填）<input id="uver" maxlength="20" placeholder="例如 1.2"></label></div>
+    <label class="lb">這次更新了什麼<textarea id="usum" maxlength="500" required placeholder="新增第二關、修正跳躍時會卡住的問題"></textarea></label>
+    <div class="ck"><label><input type="checkbox" id="upost"> 同時發一篇「遊戲更新」開發日記（內容相同，之後可再修改）</label></div>
+    <p class="meta" style="margin:0">發布後，遊戲會出現在首頁「最近更新」並顯示 UPDATE 標記 30 天。</p>
+    <h3 style="font-size:16px;margin:4px 0 0">過去的更新</h3><ul class="lst" id="ulist"></ul>
+    <div class="dlgacts"><button type="button" class="sm" id="ux">關閉</button><button class="pri">發布</button></div>
+  </form>
+</dialog>
+
+<script src="config.js?v=10"></script>
+<script src="common.js?v=10"></script>
 <script>
 {
-const S = { token: '', games: [], cms: [], sugs: [] };
+const S = { token: '', games: [], cms: [], sugs: [], ups: [], posts: [], polls: [], results: [], chals: [], settings: {}, st: null };
 const msg = t => { $('st').textContent = t };
-try { S.token = sessionStorage.getItem('ll-token') || '' } catch {}
 const A = (p, o = {}) => api(p, { ...o, token: S.token });
+const q = encodeURIComponent;
+const title = id => S.games.find(g => g.id === id)?.title || '（已刪除的遊戲）';
+const gameOpts = (sel, blank) => (blank ? `<option value="">${blank}</option>` : '') + S.games.map(g => `<option value="${esc(g.id)}"${g.id === sel ? ' selected' : ''}>${esc(g.title)}</option>`).join('');
+try { S.token = sessionStorage.getItem('ll-token') || '' } catch {}
 
 async function guard(fn) {
   try { return await fn() } catch (e) {
@@ -96,32 +228,284 @@ async function start() {
   $('login').hidden = true; $('panel').hidden = false; $('out').hidden = false;
   await load();
 }
+const opt = p => A(p).catch(e => { console.warn(p, e); return null });
 async function load() {
-  const [g, c, s] = await Promise.all([
-    A('/rest/v1/game_stats?select=*'),
+  const [g, c, s, u, po, pl, re, ch, se] = await Promise.all([
+    A('/rest/v1/game_stats?select=*&order=created_at.desc'),
     A('/rest/v1/comments?select=*&order=created_at.desc'),
-    A('/rest/v1/suggestions?select=*&order=created_at.desc')
+    A('/rest/v1/suggestions?select=*&order=created_at.desc'),
+    opt('/rest/v1/game_updates?select=*&order=created_at.desc'),
+    opt('/rest/v1/posts?select=*&order=created_at.desc'),
+    opt('/rest/v1/polls?select=*&order=created_at.desc'),
+    opt('/rest/v1/poll_results?select=*&order=sort.asc'),
+    opt('/rest/v1/challenges?select=*&order=starts_on.desc'),
+    opt('/rest/v1/settings?select=key,value'),
   ]);
-  S.games = g; S.cms = c; S.sugs = s;
-  render(); msg('資料已更新 ' + fmtTime(Date.now()));
+  Object.assign(S, { games: g, cms: c, sugs: s, ups: u || [], posts: po || [], polls: pl || [], results: re || [], chals: ch || [] });
+  S.settings = Object.fromEntries((se || []).map(r => [r.key, r.value]));
+  msg(u ? '資料已更新 ' + fmtTime(Date.now()) : '提醒：資料庫還沒升級（003_platform.sql 尚未執行），新功能暫時不能用。');
+  render();
+  loadStats();
+}
+async function loadStats() {
+  S.st = await A('/rest/v1/rpc/admin_stats', { method: 'POST', body: { p_days: +$('days').value } }).catch(() => null);
+  renderOv();
+}
+$('days').addEventListener('change', loadStats);
+
+// ---------- tabs ----------
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-t]'); if (!b) return;
+  $('tabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('[data-p]').forEach(p => p.hidden = p.dataset.p !== b.dataset.t);
+});
+
+// ---------- render ----------
+function renderOv() {
+  const st = S.st, g = S.games;
+  const sum = k => g.reduce((a, x) => a + (+x[k] || 0), 0);
+  const raters = sum('raters'), starSum = g.reduce((a, x) => a + x.avg_stars * x.raters, 0);
+  $('kpi2').innerHTML = [['遊戲數', g.length], ['隱藏中', g.filter(x => x.hidden).length], ['總按讚', sum('likes')], ['評分次數', raters], ['全站平均星', raters ? (starSum / raters).toFixed(2) : '—'], ['累積點擊開始玩', sum('plays')], ['已顯示留言', sum('comments')], ['待審留言', S.cms.filter(c => !c.approved).length]]
+    .map(([k, v]) => `<div>${k}<b>${esc(v)}</b></div>`).join('');
+  if (!st) { $('kpi').innerHTML = '<div>資料庫升級後才有數據</div>'; $('chart').innerHTML = ''; $('chartnote').textContent = ''; $('top').tBodies[0].innerHTML = ''; return }
+  const dv = st.devices || {};
+  $('kpi').innerHTML = [['訪客裝置（估）', st.visitors], ['回訪裝置（估）', st.returning], ['點擊開始玩', st.plays], ['分享次數', st.shares], ['加入收藏', st.favs], ['投票數', st.votes], ['收到建議', st.suggestions],
+    ['手機／電腦', `${dv.mobile || 0}／${dv.desktop || 0}`]].map(([k, v]) => `<div>${k}<b>${esc(v)}</b></div>`).join('');
+  const days = st.daily || [], mx = Math.max(1, ...days.map(d => Math.max(d.visitors, d.plays)));
+  $('chart').innerHTML = days.map(d => `<div title="${esc(d.day)}：訪客 ${d.visitors}、點擊開始玩 ${d.plays}"><i style="height:${d.visitors / mx * 100}%"></i><i class="p" style="height:${d.plays / mx * 100}%"></i></div>`).join('');
+  $('chartnote').textContent = days.length ? `${days[0].day} ～ ${days[days.length - 1].day}，只顯示有資料的日子。滑鼠移到長條上可看數字。` : '這段期間還沒有資料（數據從新版網站上線後才開始記錄）。';
+  $('top').tBodies[0].innerHTML = (st.top || []).map((t, i) => `<tr><td class="n">${i + 1}</td><td>${esc(t.title)}</td><td class="n">${t.plays}</td><td class="n">${t.players}</td></tr>`).join('') || '<tr><td colspan="4" class="meta">還沒有資料</td></tr>';
 }
 function render() {
-  const title = Object.fromEntries(S.games.map(g => [g.id, g.title]));
-  const rows = S.games.map(g => ({ g, d: [g.s1, g.s2, g.s3, g.s4, g.s5], score: g.avg_stars * g.raters + g.likes + g.comments * .5 })).sort((a, b) => b.score - a.score);
-  const raters = S.games.reduce((a, g) => a + g.raters, 0), starSum = S.games.reduce((a, g) => a + g.avg_stars * g.raters, 0);
+  renderOv();
   const pend = S.cms.filter(c => !c.approved), ok = S.cms.filter(c => c.approved);
-  $('kpi').innerHTML = [['遊戲數', S.games.length], ['總按讚', S.games.reduce((a, g) => a + g.likes, 0)], ['評分次數', raters], ['全站平均星', raters ? (starSum / raters).toFixed(2) : '—'], ['待審留言', pend.length], ['已顯示留言', ok.length], ['建議', S.sugs.length]]
-    .map(([k, v]) => `<div>${k}<b>${esc(v)}</b></div>`).join('');
-  $('rank').tBodies[0].innerHTML = rows.map((r, i) => {
-    const mx = Math.max(1, ...r.d);
-    return `<tr><td class="n">${i + 1}</td><td><a href="${esc(safeUrl(r.g.url))}" target="_blank" rel="noopener">${esc(r.g.icon || '🎮')} ${esc(r.g.title)}</a></td><td class="n">${r.score.toFixed(1)}</td><td class="n">${r.g.likes}</td><td class="n">${r.g.raters ? (+r.g.avg_stars).toFixed(2) + '（' + r.g.raters + '）' : '—'}</td><td><div class="dist" title="${r.d.join(' / ')}">${r.d.map((c, j) => `<i style="height:${c / mx * 100}%" aria-label="${j + 1} 星 ${c} 次"></i>`).join('')}</div></td><td class="n">${r.g.comments}</td><td class="nw"><button class="sm" data-a="pic" data-id="${esc(r.g.id)}">圖片</button> <button class="sm" data-a="delgame" data-id="${esc(r.g.id)}">移除</button></td></tr>`;
+  $('pendn').textContent = pend.length ? `(${pend.length})` : '';
+  const newSug = S.sugs.filter(s => (s.status || 'received') === 'received').length;
+  $('sugn').textContent = newSug ? `(${newSug})` : '';
+  $('gt').tBodies[0].innerHTML = S.games.map(g => {
+    const d = [g.s1, g.s2, g.s3, g.s4, g.s5], mx = Math.max(1, ...d);
+    const flags = [g.hidden && '🙈 隱藏', g.featured && '⭐ 推薦', g.meta_draft && '📝 待確認', !g.description && '缺介紹'].filter(Boolean).join(' · ') || '✔';
+    return `<tr><td><a href="${gamePath(g.id)}" target="_blank" rel="noopener">${esc(g.icon || '🎮')} ${esc(g.title)}</a>${g.version ? ` <small>v${esc(g.version)}</small>` : ''}</td><td>${flags}</td>
+      <td class="n">${g.plays ?? '—'}</td><td class="n">${g.likes}</td><td class="n">${g.raters ? (+g.avg_stars).toFixed(2) + '（' + g.raters + '）' : '—'}</td>
+      <td><div class="dist" title="${d.join(' / ')}">${d.map((c, j) => `<i style="height:${c / mx * 100}%" aria-label="${j + 1} 星 ${c} 次"></i>`).join('')}</div></td><td class="n">${g.comments}</td>
+      <td><button class="sm" data-a="edit" data-id="${esc(g.id)}">編輯</button><button class="sm" data-a="pic" data-id="${esc(g.id)}">圖片</button><button class="sm" data-a="upd" data-id="${esc(g.id)}">發布更新</button><button class="sm danger" data-a="delgame" data-id="${esc(g.id)}">移除</button></td></tr>`;
   }).join('');
-  const li = (c, btns) => `<li class="${c.approved ? '' : 'pend'}">【${esc(title[c.game_id] || '?')}】<b>${esc(c.name)}</b>：${esc(c.body)}<small>${esc(fmtTime(c.created_at))}</small>${btns}</li>`;
-  $('pend').innerHTML = pend.length ? pend.map(c => li(c, `<button class="sm" data-a="ok" data-id="${c.id}">通過</button><button class="sm" data-a="delc" data-id="${c.id}">刪除</button>`)).join('') : '<li>沒有待審核的留言。</li>';
-  $('cml').innerHTML = ok.length ? ok.map(c => li(c, `<button class="sm" data-a="hide" data-id="${c.id}">隱藏</button><button class="sm" data-a="delc" data-id="${c.id}">刪除</button>`)).join('') : '<li>還沒有留言。</li>';
-  $('sugl').innerHTML = S.sugs.length ? S.sugs.map(s => `<li><b>${esc(s.name)}</b>：${esc(s.body)}<small>${esc(fmtTime(s.created_at))}</small><button class="sm" data-a="dels" data-id="${s.id}">刪除</button></li>`).join('') : '<li>還沒有建議。</li>';
+  const li = (c, btns) => `<li class="${c.approved ? '' : 'pend'}">【${esc(title(c.game_id))}】<b>${esc(c.name)}</b>：${esc(c.body)} <small>${esc(fmtTime(c.created_at))}</small><br>${btns}</li>`;
+  $('pend').innerHTML = pend.length ? pend.map(c => li(c, `<button class="sm" data-a="ok" data-id="${c.id}">通過</button><button class="sm danger" data-a="delc" data-id="${c.id}">刪除</button>`)).join('') : '<li>沒有待審核的留言。</li>';
+  $('cml').innerHTML = ok.length ? ok.map(c => li(c, `<button class="sm" data-a="hide" data-id="${c.id}">隱藏</button><button class="sm danger" data-a="delc" data-id="${c.id}">刪除</button>`)).join('') : '<li>還沒有留言。</li>';
+  renderSugs();
+  $('postl').innerHTML = S.posts.length ? S.posts.map(p => `<li><b>${esc(p.title)}</b> <small>${esc(POST_CATS[p.category] || '')} · ${fmtDate(p.created_at)} · ${p.published ? '✔ 已公開' : '草稿'}</small><br>
+    <button class="sm" data-a="pedit" data-id="${p.id}">編輯</button><button class="sm" data-a="ppub" data-id="${p.id}">${p.published ? '改回草稿' : '公開'}</button><button class="sm danger" data-a="pdel" data-id="${p.id}">刪除</button></li>`).join('') : '<li>還沒有日記。</li>';
+  $('polll').innerHTML = S.polls.length ? S.polls.map(p => {
+    const rs = S.results.filter(r => r.poll_id === p.id), tot = rs.reduce((a, r) => a + r.votes, 0);
+    const closed = p.closes_at && new Date(p.closes_at) < new Date();
+    return `<li><b>${esc(p.question)}</b> <small>${p.active && !closed ? '🟢 進行中' : '⚪ 已結束'}${p.closes_at ? ' · 截止 ' + fmtTime(p.closes_at) : ''} · 共 ${tot} 票</small>
+      ${rs.map(r => `<div class="bar" style="margin-top:6px"><i style="width:${tot ? r.votes / tot * 100 : 0}%"></i><span><span>${esc(r.label)}</span><span>${r.votes}</span></span></div>`).join('')}
+      <button class="sm" data-a="vtog" data-id="${p.id}">${p.active ? '結束投票' : '重新開啟'}</button><button class="sm danger" data-a="vdel" data-id="${p.id}">刪除</button></li>`;
+  }).join('') : '<li>還沒有投票。</li>';
+  const cg = $('cgame').value; $('cgame').innerHTML = gameOpts(cg);
+  $('chall').innerHTML = S.chals.length ? S.chals.map(c => `<li><b>${esc(title(c.game_id))}</b>：${esc(c.goal)} <small>${esc(c.starts_on)} ～ ${esc(c.ends_on)}</small> <button class="sm danger" data-a="cdel" data-id="${c.id}">刪除</button></li>`).join('') : '<li>還沒有挑戰。</li>';
+  if (!$('pid').value) $('pgame').innerHTML = gameOpts('', '（無）');
+  $('don').checked = S.settings.enableDonation === true;
+  $('donurl').value = typeof S.settings.donationUrl === 'string' ? S.settings.donationUrl : '';
+  $('donnote').value = typeof S.settings.donationNote === 'string' ? S.settings.donationNote : '';
 }
 
+// ---------- suggestions ----------
+$('sfc').innerHTML += Object.entries(SUG_CATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+$('sfs').innerHTML += Object.entries(IDEA_STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+$('sfc').addEventListener('change', renderSugs); $('sfs').addEventListener('change', renderSugs);
+function renderSugs() {
+  const fc = $('sfc').value, fs = $('sfs').value;
+  const l = S.sugs.filter(s => (!fc || (s.category || 'other') === fc) && (!fs || (s.status || 'received') === fs));
+  $('sugl').innerHTML = l.length ? l.map(s => `<li${s.category === 'contact' ? ' class="pend"' : ''}>
+    <small>${esc(SUG_CATS[s.category] || '其他')} · ${esc(IDEA_STATUS[s.status] || '已收到')}${s.public ? ' · 🌐 已公開' : ''} · ${esc(fmtTime(s.created_at))}</small><br><b>${esc(s.name || '匿名')}</b>：${esc(s.body)}
+    <details style="margin-top:6px"><summary>處理這則建議</summary>
+      <div class="fg" style="margin-top:8px"><label>狀態<select data-f="status">${Object.entries(IDEA_STATUS).map(([k, v]) => `<option value="${k}"${(s.status || 'received') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+        <label>相關遊戲<select data-f="game_id">${gameOpts(s.game_id, '（無）')}</select></label></div>
+      <label class="lb" style="margin-top:8px">公開文字（用自己的話改寫，不放暱稱）<input data-f="public_text" maxlength="200" value="${esc(s.public_text || '')}"></label>
+      <div class="ck" style="margin:8px 0"><label><input type="checkbox" data-f="public"${s.public ? ' checked' : ''}> 公開到首頁「玩家的點子成真了」</label></div>
+      <button class="sm pri" data-a="ssave" data-id="${s.id}">儲存</button><button class="sm danger" data-a="dels" data-id="${s.id}">刪除</button>
+    </details></li>`).join('') : '<li>沒有符合的建議。</li>';
+}
+
+// ---------- panel buttons ----------
+$('panel').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const id = b.dataset.id, a = b.dataset.a, qi = q(id);
+  if (a === 'pic') { openPic(id); return }
+  if (a === 'edit') { openEdit(id); return }
+  if (a === 'upd') { openUpd(id); return }
+  if (a === 'pedit') { editPost(+id); return }
+  const sure = text => { if (b.dataset.sure === '1') return true; b.dataset.sure = '1'; b.textContent = text; return false };
+  guard(async () => {
+    b.disabled = true;
+    try {
+      if (a === 'ok' || a === 'hide') await A('/rest/v1/comments?id=eq.' + qi, { method: 'PATCH', body: { approved: a === 'ok' }, prefer: 'return=minimal' });
+      if (a === 'delc') await A('/rest/v1/comments?id=eq.' + qi, { method: 'DELETE', prefer: 'return=minimal' });
+      if (a === 'dels') { if (!sure('確定刪除？')) return; await A('/rest/v1/suggestions?id=eq.' + qi, { method: 'DELETE', prefer: 'return=minimal' }) }
+      if (a === 'ssave') {
+        const li = b.closest('li'), f = k => li.querySelector(`[data-f="${k}"]`);
+        const pub = f('public').checked, txt = f('public_text').value.trim();
+        if (pub && !txt) { msg('要公開的話，請先填「公開文字」。'); return }
+        await A('/rest/v1/suggestions?id=eq.' + qi, { method: 'PATCH', body: { status: f('status').value, game_id: f('game_id').value || null, public: pub, public_text: txt || null, updated_at: new Date().toISOString() }, prefer: 'return=minimal' });
+      }
+      if (a === 'delgame') { if (!sure('確定永久移除？（建議改用「隱藏」）')) return; await A('/rest/v1/games?id=eq.' + qi, { method: 'DELETE', prefer: 'return=minimal' }) }
+      if (a === 'ppub') { const p = S.posts.find(x => x.id === +id); await A('/rest/v1/posts?id=eq.' + qi, { method: 'PATCH', body: { published: !p.published, updated_at: new Date().toISOString() }, prefer: 'return=minimal' }) }
+      if (a === 'pdel') { if (!sure('確定刪除？')) return; await A('/rest/v1/posts?id=eq.' + qi, { method: 'DELETE', prefer: 'return=minimal' }) }
+      if (a === 'vtog') { const p = S.polls.find(x => x.id === +id); await A('/rest/v1/polls?id=eq.' + qi, { method: 'PATCH', body: { active: !p.active }, prefer: 'return=minimal' }) }
+      if (a === 'vdel') { if (!sure('確定刪除（含票數）？')) return; await A('/rest/v1/polls?id=eq.' + qi, { method: 'DELETE', prefer: 'return=minimal' }) }
+      if (a === 'cdel') { if (!sure('確定刪除？')) return; await A('/rest/v1/challenges?id=eq.' + qi, { method: 'DELETE', prefer: 'return=minimal' }) }
+      await load();
+    } finally { b.disabled = false }
+  });
+});
+
+// ---------- edit game ----------
+$('ge-cats').innerHTML = Object.entries(CATS).map(([k, v]) => `<label><input type="checkbox" value="${k}"> ${v}</label>`).join('');
+$('ge-devs').innerHTML = Object.entries(DEVS).map(([k, v]) => `<label><input type="checkbox" value="${k}"> ${v}</label>`).join('');
+let editId = '';
+function openEdit(id) {
+  const g = S.games.find(x => x.id === id); if (!g) return;
+  editId = id; $('gedt').textContent = '編輯遊戲：' + g.title;
+  $('ge-title').value = g.title; $('ge-icon').value = g.icon || ''; $('ge-diff').value = g.difficulty || '';
+  $('ge-rel').value = new Date(g.released_at || g.created_at).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+  $('ge-desc').value = g.description || ''; $('ge-ctrl').value = g.controls || '';
+  $('ge-cats').querySelectorAll('input').forEach(i => i.checked = (g.categories || []).includes(i.value));
+  $('ge-devs').querySelectorAll('input').forEach(i => i.checked = (g.devices || []).includes(i.value));
+  $('ge-feat').checked = !!g.featured; $('ge-hide').checked = !!g.hidden; $('ge-why').value = g.featured_reason || '';
+  $('ge-url').href = safeUrl(g.url); $('ge-url').textContent = g.url;
+  $('ged').showModal();
+}
+$('ge-x').addEventListener('click', () => $('ged').close());
+$('gef').addEventListener('submit', e => {
+  e.preventDefault();
+  const checked = el => [...el.querySelectorAll('input:checked')].map(i => i.value);
+  const body = {
+    title: $('ge-title').value.trim().slice(0, 60), icon: $('ge-icon').value.trim() || '🎮', difficulty: $('ge-diff').value || null,
+    released_at: new Date($('ge-rel').value + 'T12:00:00+08:00').toISOString(),
+    description: $('ge-desc').value.trim() || null, controls: $('ge-ctrl').value.trim() || null,
+    categories: checked($('ge-cats')), devices: checked($('ge-devs')),
+    featured: $('ge-feat').checked, hidden: $('ge-hide').checked, featured_reason: $('ge-why').value.trim() || null, meta_draft: false,
+  };
+  guard(async () => {
+    await A('/rest/v1/games?id=eq.' + q(editId), { method: 'PATCH', body, prefer: 'return=minimal' });
+    $('ged').close(); await load(); msg('已儲存「' + body.title + '」。');
+  });
+});
+
+// ---------- publish update ----------
+let updId = '';
+function openUpd(id) {
+  updId = id; $('updt').textContent = '發布更新：' + title(id);
+  $('uf').reset();
+  const l = S.ups.filter(u => u.game_id === id);
+  $('ulist').innerHTML = l.length ? l.map(u => `<li><b>${u.version ? 'v' + esc(u.version) : '更新'}</b> <small>${fmtDate(u.created_at)}</small> ${esc(u.summary)} <button type="button" class="sm danger" data-u="${u.id}">刪除</button></li>`).join('') : '<li>還沒有更新紀錄。</li>';
+  if (!$('upd').open) $('upd').showModal();
+}
+$('ux').addEventListener('click', () => $('upd').close());
+$('ulist').addEventListener('click', e => {
+  const b = e.target.closest('button[data-u]'); if (!b) return;
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '確定刪除？'; return }
+  guard(async () => { await A('/rest/v1/game_updates?id=eq.' + q(b.dataset.u), { method: 'DELETE', prefer: 'return=minimal' }); await load(); openUpd(updId) });
+});
+$('uf').addEventListener('submit', e => {
+  e.preventDefault();
+  const version = $('uver').value.trim() || null, summary = $('usum').value.trim();
+  guard(async () => {
+    await A('/rest/v1/game_updates', { method: 'POST', body: { game_id: updId, version, summary }, prefer: 'return=minimal' });
+    if ($('upost').checked) await A('/rest/v1/posts', { method: 'POST', body: { title: `${title(updId)} ${version ? 'v' + version + ' ' : ''}更新了！`.slice(0, 80), body: summary, category: 'update', game_id: updId, published: true }, prefer: 'return=minimal' });
+    $('upd').close(); await load(); msg('更新已發布！');
+  });
+});
+
+// ---------- diary ----------
+$('pcat').innerHTML = Object.entries(POST_CATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+function editPost(id) {
+  const p = S.posts.find(x => x.id === id); if (!p) return;
+  $('pid').value = p.id; $('ptitle').value = p.title; $('pcat').value = p.category; $('pbody').value = p.body; $('ppub').checked = p.published;
+  $('pgame').innerHTML = gameOpts(p.game_id, '（無）'); $('pfh').textContent = '修改日記';
+  $('pf').scrollIntoView({ behavior: 'smooth' });
+}
+const resetPost = () => { $('pf').reset(); $('pid').value = ''; $('pfh').textContent = '寫一篇開發日記'; $('pgame').innerHTML = gameOpts('', '（無）') };
+$('pnew').addEventListener('click', resetPost);
+$('pf').addEventListener('submit', e => {
+  e.preventDefault();
+  const body = { title: $('ptitle').value.trim(), category: $('pcat').value, body: $('pbody').value.trim(), game_id: $('pgame').value || null, published: $('ppub').checked, updated_at: new Date().toISOString() };
+  const id = $('pid').value;
+  guard(async () => {
+    if (id) await A('/rest/v1/posts?id=eq.' + q(id), { method: 'PATCH', body, prefer: 'return=minimal' });
+    else await A('/rest/v1/posts', { method: 'POST', body, prefer: 'return=minimal' });
+    resetPost(); await load(); msg(body.published ? '日記已公開！' : '日記已存成草稿。');
+  });
+});
+
+// ---------- polls ----------
+$('vf').addEventListener('submit', e => {
+  e.preventDefault();
+  const opts = [...new Set($('vopts').value.split('\n').map(s => s.trim().slice(0, 40)).filter(Boolean))];
+  if (opts.length < 2 || opts.length > 8) { msg('選項要 2～8 個，一行一個。'); return }
+  const close = $('vclose').value ? new Date($('vclose').value).toISOString() : null;
+  if (close && new Date(close) < new Date()) { msg('截止時間要在未來。'); return }
+  guard(async () => {
+    const [p] = await A('/rest/v1/polls', { method: 'POST', body: { question: $('vq').value.trim(), closes_at: close, active: true }, prefer: 'return=representation' });
+    await A('/rest/v1/poll_options', { method: 'POST', body: opts.map((label, sort) => ({ poll_id: p.id, label, sort })), prefer: 'return=minimal' });
+    $('vf').reset(); await load(); msg('投票已建立！');
+  });
+});
+
+// ---------- challenges ----------
+{ const t = new Date(), d = x => x.toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+  $('cstart').value = d(t); $('cend').value = d(new Date(+t + 6 * 864e5)); }
+$('cf2').addEventListener('submit', e => {
+  e.preventDefault();
+  if ($('cend').value < $('cstart').value) { msg('結束日不能早於開始日。'); return }
+  guard(async () => {
+    await A('/rest/v1/challenges', { method: 'POST', body: { game_id: $('cgame').value, goal: $('cgoal').value.trim(), starts_on: $('cstart').value, ends_on: $('cend').value }, prefer: 'return=minimal' });
+    $('cgoal').value = ''; await load(); msg('挑戰已新增！');
+  });
+});
+
+// ---------- settings ----------
+$('sf').addEventListener('submit', e => {
+  e.preventDefault();
+  const on = $('don').checked, url = $('donurl').value.trim();
+  if (on && !/^https:\/\/[^\s"<>]+$/.test(url)) { $('sfmsg').textContent = '要開啟贊助，必須先填 https:// 開頭的收款網址。'; return }
+  guard(async () => {
+    // switch off first / URL before switching on: the database refuses donations without a valid URL
+    const put = (key, value) => A('/rest/v1/settings?key=eq.' + key, { method: 'PATCH', body: { value }, prefer: 'return=minimal' });
+    if (!on) await put('enableDonation', false);
+    await put('donationUrl', url); await put('donationNote', $('donnote').value.trim());
+    if (on) await put('enableDonation', true);
+    await load(); $('sfmsg').textContent = on ? '✔ 贊助已開啟，網站導覽列會出現「支持樂樂」。' : '✔ 已儲存，贊助維持關閉。';
+  });
+});
+
+// ---------- backup ----------
+$('bk').addEventListener('click', () => guard(async () => {
+  $('bk').disabled = true; $('bkmsg').textContent = '匯出中…';
+  try {
+    const T = ['games', 'game_updates', 'comments', 'suggestions', 'posts', 'polls', 'poll_options', 'poll_results', 'challenges', 'settings', 'events'];
+    const out = { exported_at: new Date().toISOString(), site: SITE_URL, tables: {}, skipped: [] };
+    out.tables.game_stats = await A('/rest/v1/game_stats?select=*');   // like / rating / vote totals
+    for (const t of T) {
+      const rows = [];
+      let ok = true;
+      for (let from = 0; ; from += 1000) {          // page through big tables
+        const r = await A(`/rest/v1/${t}?select=*&offset=${from}&limit=1000`).catch(() => null);
+        if (!r) { ok = false; break }
+        rows.push(...r); if (r.length < 1000) break;
+      }
+      if (ok) out.tables[t] = rows; else out.skipped.push(t);
+    }
+    const blob = new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' });
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `lele-games-backup-${new Date().toLocaleDateString('sv-SE')}.json` });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    $('bkmsg').textContent = `✔ 已下載（${Object.keys(out.tables).length} 個資料表）` + (out.skipped.length ? `；無權限讀取而略過：${out.skipped.join('、')}` : '');
+  } finally { $('bk').disabled = false }
+}));
+
+// ---------- login ----------
 $('lf').addEventListener('submit', async e => {
   e.preventDefault();
   if (!configured()) { msg('請先在 config.js 填入 Supabase 的網址和金鑰。'); return }
@@ -133,23 +517,8 @@ $('lf').addEventListener('submit', async e => {
   } catch (err) { msg('登入失敗：' + err.message) }
 });
 $('out').addEventListener('click', () => { logout(); msg('已登出。') });
-$('panel').addEventListener('click', e => {
-  const b = e.target.closest('button[data-a]'); if (!b) return;
-  const id = b.dataset.id, a = b.dataset.a, q = encodeURIComponent(id);
-  if (a === 'pic') { openPic(id); return }
-  guard(async () => {
-    b.disabled = true;
-    if (a === 'ok') await A('/rest/v1/comments?id=eq.' + q, { method: 'PATCH', body: { approved: true }, prefer: 'return=minimal' });
-    if (a === 'hide') await A('/rest/v1/comments?id=eq.' + q, { method: 'PATCH', body: { approved: false }, prefer: 'return=minimal' });
-    if (a === 'delc') await A('/rest/v1/comments?id=eq.' + q, { method: 'DELETE', prefer: 'return=minimal' });
-    if (a === 'dels') await A('/rest/v1/suggestions?id=eq.' + q, { method: 'DELETE', prefer: 'return=minimal' });
-    if (a === 'delgame') {
-      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '確定移除？'; b.disabled = false; return }
-      await A('/rest/v1/games?id=eq.' + q, { method: 'DELETE', prefer: 'return=minimal' });
-    }
-    await load();
-  });
-});
+
+// ---------- refresh all preview pictures ----------
 $('rt').addEventListener('click', () => guard(async () => {
   const b = $('rt'); b.disabled = true;
   let ok = 0, i = 0;
@@ -159,10 +528,12 @@ $('rt').addEventListener('click', () => guard(async () => {
       const t = await A('/rest/v1/rpc/refresh_thumb', { method: 'POST', body: { p_id: g.id } });
       if (t) ok++;
     }
-    $('rtmsg').textContent = `完成：${ok} / ${S.games.length} 個遊戲有預覽圖（自己換過的圖片不會被蓋掉）。`;
+    $('rtmsg').textContent = `完成：${ok} / ${S.games.length} 個遊戲有預覽圖。`;
+    await load();
   } finally { b.disabled = false }
 }));
-// ---- crop editor: drag to choose the part of the picture a square tile shows ----
+
+// ---------- crop editor: drag to choose the visible part of the picture ----------
 function cropper(root, onState) {
   const box = root.querySelector('.cbox'), img = box.querySelector('img'), zr = root.querySelector('input[type=range]');
   const c = { url: '', x: 50, y: 50, z: 1 };
@@ -173,8 +544,7 @@ function cropper(root, onState) {
   box.addEventListener('pointerdown', e => { d = { px: e.clientX, py: e.clientY, x: c.x, y: c.y }; box.setPointerCapture(e.pointerId); e.preventDefault() });
   box.addEventListener('pointermove', e => {
     if (!d) return;
-    // dragging right reveals more of the left side, so the focus point moves left
-    const k = 100 / box.clientWidth / Math.max(1, c.z - 0.5);
+    const k = 100 / box.clientWidth / Math.max(1, c.z - 0.5);   // dragging right reveals the left side
     c.x = Math.min(100, Math.max(0, d.x - (e.clientX - d.px) * k));
     c.y = Math.min(100, Math.max(0, d.y - (e.clientY - d.py) * k));
     paint();
@@ -193,31 +563,30 @@ function cropper(root, onState) {
   };
 }
 
-// ---- add game: try the claude.ai preview picture first, a linked image otherwise ----
+// ---------- add game ----------
 const AC = { auto: '', state: 'none' };
 const acrop = cropper($('aced'), st => {
   AC.state = st;
-  $('aico').hidden = st === 'ok';
-  if (st === 'bad') $('apmsg').textContent = '這個圖片網址打不開，請換一個（要是圖片本身的網址，通常結尾是 .jpg 或 .png）。';
-  if (st === 'ok') $('apmsg').textContent = acrop.url() === AC.auto ? '✔ 已自動抓到預覽圖，不用填表情符號。可以拖曳圖片調整方塊要顯示的部分。' : '✔ 圖片可以用。拖曳圖片調整方塊要顯示的部分。';
+  if (st === 'bad') $('apmsg').textContent = '這個圖片網址打不開，請換一個（要是圖片本身的網址）。';
+  if (st === 'ok') $('apmsg').textContent = acrop.url() === AC.auto ? '✔ 已自動抓到預覽圖。可以拖曳圖片調整要顯示的部分。' : '✔ 圖片可以用。拖曳圖片調整要顯示的部分。';
 });
 let lookT = 0, lookFor = '';
 async function lookUp() {
   const p = parseGameUrl($('aurl').value);
   if (!p || p.url === lookFor) return;
   lookFor = p.url; AC.auto = '';
-  if ($('aimg').value.trim()) return;               // admin already linked a picture
+  if ($('aimg').value.trim()) return;
   $('apmsg').textContent = '正在抓 claude.ai 的預覽圖…';
   let t = null;
   try { t = await A('/rest/v1/rpc/preview_thumb', { method: 'POST', body: { p_url: p.url } }) } catch {}
   if (lookFor !== p.url || $('aimg').value.trim()) return;
   if (t) { AC.auto = t; acrop.set(t) }
-  else { acrop.set(''); $('apmsg').textContent = '抓不到預覽圖（遊戲可能還沒公開分享）。請在下面貼一個圖片網址，或填表情符號。' }
+  else { acrop.set(''); $('apmsg').textContent = '抓不到預覽圖（遊戲可能還沒公開分享）。請貼圖片網址，或新增後在「遊戲 › 圖片」上傳。' }
 }
 $('aurl').addEventListener('input', () => { $('amsg').textContent = ''; clearTimeout(lookT); lookT = setTimeout(lookUp, 500) });
 $('aimg').addEventListener('change', () => {
   const u = $('aimg').value.trim();
-  if (!u) { acrop.set(AC.auto); if (!AC.auto) $('apmsg').textContent = '沒有圖片，方塊會顯示表情符號。'; return }
+  if (!u) { acrop.set(AC.auto); return }
   if (!thumbUrl(u)) { $('apmsg').textContent = '圖片網址要是 https:// 開頭。'; return }
   acrop.set(u);
 });
@@ -231,32 +600,58 @@ $('addf').addEventListener('submit', e => {
   const thumb = AC.state === 'ok' ? acrop.url() : null;
   guard(async () => {
     await A('/rest/v1/games', { method: 'POST', body: { id: p.id, url: p.url, title: $('atitle').value.trim().slice(0, 60), icon: $('aico').value.trim() || '🎮', thumb, crop: thumb ? acrop.crop() : null }, prefer: 'return=minimal' });
-    $('addf').reset(); acrop.set(''); AC.auto = ''; lookFor = ''; $('aico').hidden = false;
+    $('addf').reset(); acrop.set(''); AC.auto = ''; lookFor = '';
     $('apmsg').textContent = '貼上遊戲連結後，會自動抓 claude.ai 的預覽圖。';
-    $('amsg').textContent = thumb ? '新增成功！大廳重新整理就看得到。' : '新增成功！（沒有圖片，方塊會顯示表情符號；之後可在排名表按「圖片」補上。）';
+    $('amsg').textContent = '新增成功！請到「遊戲」分頁按「編輯」補上介紹和分類。';
     await load();
   });
 });
 
-// ---- change the picture of an existing game ----
+// ---------- change picture (link, upload, crop) ----------
 const PC = { id: '', state: 'none' };
 const pcrop = cropper($('pced'), st => {
   PC.state = st;
-  $('pmsg').textContent = st === 'bad' ? '這個圖片網址打不開，請換一個。' : st === 'loading' ? '載入中…' : st === 'none' ? '沒有圖片，方塊會顯示表情符號。' : '拖曳圖片調整方塊要顯示的部分。';
+  $('pmsg').textContent = st === 'bad' ? '這個圖片網址打不開，請換一個。' : st === 'loading' ? '載入中…' : st === 'none' ? '沒有圖片，會顯示表情符號。' : '拖曳圖片調整要顯示的部分。';
 });
 function openPic(id) {
   const g = S.games.find(x => x.id === id); if (!g) return;
   PC.id = id; $('pdt').textContent = '更換圖片：' + g.title;
-  $('pimg').value = g.thumb || ''; pcrop.set(g.thumb || '', g.crop);
+  $('pimg').value = g.thumb || ''; $('pfile').value = ''; pcrop.set(g.thumb || '', g.crop);
   $('picd').showModal();
 }
+// shrink to at most 1280x720 and convert to WebP before uploading
+function toWebp(file) {
+  return new Promise((ok, bad) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1280 / img.width, 720 / img.height);
+      const cv = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(img.src);
+      cv.toBlob(b => b ? ok(b) : bad(new Error('轉檔失敗')), 'image/webp', 0.85);
+    };
+    img.onerror = () => bad(new Error('這個檔案不是圖片'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+$('pfile').addEventListener('change', () => guard(async () => {
+  const f = $('pfile').files[0]; if (!f) return;
+  if (f.size > 15e6) { $('pmsg').textContent = '圖片太大了（超過 15 MB）。'; return }
+  $('pmsg').textContent = '上傳中…';
+  const blob = await toWebp(f);
+  if (blob.size > 2e6) { $('pmsg').textContent = '轉檔後仍超過 2 MB，請換一張圖。'; return }
+  const name = `${PC.id.replace(/[^A-Za-z0-9_-]/g, '')}-${Date.now()}.webp`;
+  await A('/storage/v1/object/covers/' + name, { method: 'POST', raw: { body: blob, headers: { 'Content-Type': 'image/webp', 'x-upsert': 'false' } } });
+  const url = CFG.url.replace(/\/$/, '') + '/storage/v1/object/public/covers/' + name;
+  $('pimg').value = url; pcrop.set(url);
+}));
 $('pimg').addEventListener('change', () => pcrop.set($('pimg').value.trim()));
 $('pclose').addEventListener('click', () => $('picd').close());
 $('psave').addEventListener('click', () => {
   if (PC.state === 'bad' || PC.state === 'loading') return;
   const thumb = PC.state === 'ok' ? pcrop.url() : null;
   guard(async () => {
-    await A('/rest/v1/games?id=eq.' + encodeURIComponent(PC.id), { method: 'PATCH', body: { thumb, crop: thumb ? pcrop.crop() : null }, prefer: 'return=minimal' });
+    await A('/rest/v1/games?id=eq.' + q(PC.id), { method: 'PATCH', body: { thumb, crop: thumb ? pcrop.crop() : null }, prefer: 'return=minimal' });
     $('picd').close(); await load();
   });
 });

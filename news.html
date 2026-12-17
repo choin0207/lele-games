@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>最新消息與開發日記｜樂樂遊戲館 Lele Games</title>
+<meta name="description" content="樂樂遊戲館的新遊戲、遊戲更新紀錄，以及樂樂的開發日記。">
+<link rel="canonical" href="https://choin0207.github.io/lele-games/news.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="最新消息與開發日記｜樂樂遊戲館">
+<meta property="og:description" content="看看樂樂最近做了什麼新遊戲、更新了什麼。">
+<meta property="og:image" content="https://choin0207.github.io/lele-games/assets/images/og-default.jpg">
+<meta name="theme-color" content="#040814">
+<link rel="icon" href="assets/images/icon-32.png" sizes="32x32">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=10">
+</head>
+<body>
+<main class="in" id="main">
+  <div id="one" hidden></div>
+  <div id="lists">
+    <section class="sec" id="updates" aria-labelledby="h-u">
+      <div class="sh"><div><h1 id="h-u" style="font-size:clamp(24px,3.5vw,32px)">📢 最新消息</h1><p>新遊戲上架與遊戲更新紀錄</p></div></div>
+      <ul class="log panel" id="ulist" style="padding:18px"><li class="meta">載入中…</li></ul>
+    </section>
+    <section class="sec" id="diary" aria-labelledby="h-d">
+      <div class="sh"><div><h2 id="h-d">📔 樂樂的開發日記</h2><p>樂樂自己寫的創作紀錄</p></div>
+        <div class="chips" id="pcats" aria-label="日記分類"></div></div>
+      <div class="posts" id="plist"><p class="empty">載入中…</p></div>
+    </section>
+  </div>
+</main>
+<script src="config.js?v=10"></script>
+<script src="common.js?v=10"></script>
+<script src="site.js?v=10"></script>
+<script src="fx.js?v=10"></script>
+<script>
+{
+siteStart(location.hash === '#diary' ? 'diary' : 'news');
+const S = { posts: [], cat: '' };
+$('pcats').innerHTML = [['', '全部'], ...Object.entries(POST_CATS)].map(([k, v]) => `<button type="button" data-c="${k}" aria-pressed="${!k}">${v}</button>`).join('');
+$('pcats').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.cat = b.dataset.c; $('pcats').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderPosts();
+});
+function renderPosts() {
+  const l = S.posts.filter(p => !S.cat || p.category === S.cat);
+  $('plist').innerHTML = l.length ? l.map(x => `<a class="post" href="news.html?post=${x.id}"><span class="pc">${esc(POST_CATS[x.category] || '')} · ${fmtDate(x.created_at)}</span><b>${esc(x.title)}</b><p>${esc(x.body)}</p></a>`).join('')
+    : '<p class="empty">這個分類還沒有日記。</p>';
+}
+async function start() {
+  if (!configured()) return;
+  const pid = new URLSearchParams(location.search).get('post');
+  if (pid) {
+    const p = (await api('/rest/v1/posts?select=*&published=eq.true&id=eq.' + encodeURIComponent(pid)))[0];
+    $('lists').hidden = true; $('one').hidden = false;
+    $('one').innerHTML = p ? `<article class="article"><p class="meta"><a href="news.html#diary">← 回到開發日記</a></p>
+      <span class="pc" style="color:var(--sky);font-weight:800">${esc(POST_CATS[p.category] || '')}</span>
+      <h1>${esc(p.title)}</h1><p class="meta">${fmtDate(p.created_at)}</p>
+      <div class="panel prose" style="margin-top:14px;font-size:17px;line-height:1.9">${esc(p.body)}</div>
+      ${p.game_id ? `<p style="margin-top:16px"><a class="btn pri" href="${gamePath(p.game_id)}">看看這款遊戲 →</a></p>` : ''}</article>`
+      : '<p class="empty" style="margin-top:24px">找不到這篇日記。<a href="news.html#diary">回到開發日記</a></p>';
+    if (p) document.title = `${p.title}｜樂樂的開發日記`;
+    return;
+  }
+  const [ups, games, posts] = await Promise.all([
+    api('/rest/v1/game_updates?select=*&order=created_at.desc&limit=50'),
+    api('/rest/v1/game_stats?select=id,title,released_at,hidden'),
+    api('/rest/v1/posts?select=id,title,body,category,created_at&published=eq.true&order=created_at.desc'),
+  ]);
+  const title = Object.fromEntries(games.map(g => [g.id, g.title]));
+  const feed = [
+    ...games.filter(g => !g.hidden).map(g => ({ t: g.released_at, html: `<b>🆕 新遊戲上架：<a href="${gamePath(g.id)}">${esc(g.title)}</a></b>` })),
+    ...ups.map(u => ({ t: u.created_at, html: `<b>🛠️ <a href="${gamePath(u.game_id)}">${esc(title[u.game_id] || '遊戲')}</a> ${u.version ? 'v' + esc(u.version) : ''} 更新</b><div>${esc(u.summary)}</div>` })),
+  ].sort((a, b) => new Date(b.t) - new Date(a.t)).slice(0, 40);
+  $('ulist').innerHTML = feed.map(f => `<li><small>${fmtDate(f.t)}</small> ${f.html}</li>`).join('') || '<li class="meta">還沒有消息。</li>';
+  S.posts = posts; renderPosts();
+  if (location.hash === '#diary') $('diary').scrollIntoView();
+}
+start().catch(err => { $('ulist').innerHTML = `<li class="meta">載入失敗：${esc(err.message)}</li>` });
+}
+</script>
+</body>
+</html>

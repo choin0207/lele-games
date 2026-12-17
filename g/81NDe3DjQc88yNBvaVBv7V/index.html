@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../../">
+<title>星刃無雙｜樂樂遊戲館 Lele Games</title>
+<meta name="description" content="樂樂親手製作的遊戲「星刃無雙」。免費遊玩，歡迎按讚、評分和留言！">
+<link rel="canonical" href="https://choin0207.github.io/lele-games/g/81NDe3DjQc88yNBvaVBv7V/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="樂樂遊戲館 Lele Games">
+<meta property="og:title" content="星刃無雙｜樂樂遊戲館">
+<meta property="og:description" content="樂樂親手製作的遊戲「星刃無雙」。免費遊玩，歡迎按讚、評分和留言！">
+<meta property="og:url" content="https://choin0207.github.io/lele-games/g/81NDe3DjQc88yNBvaVBv7V/">
+<meta property="og:image" content="https://38bd0bef-4246-44bb-9d7d-dc6a06a4741c.frame.claudeusercontent.com/_f/1790673303-88f3/_card.jpg">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "星刃無雙", "url": "https://choin0207.github.io/lele-games/g/81NDe3DjQc88yNBvaVBv7V/", "description": "樂樂親手製作的遊戲「星刃無雙」。免費遊玩，歡迎按讚、評分和留言！", "image": "https://38bd0bef-4246-44bb-9d7d-dc6a06a4741c.frame.claudeusercontent.com/_f/1790673303-88f3/_card.jpg", "inLanguage": "zh-Hant-TW", "isAccessibleForFree": true, "gamePlatform": "Web browser", "author": {"@type": "Person", "name": "樂樂"}}</script>
+<script>window.GAME_ID = "81NDe3DjQc88yNBvaVBv7V";</script>
+<meta name="theme-color" content="#040814">
+<link rel="icon" href="assets/images/icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/images/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=10">
+</head>
+<body>
+<main class="in" id="main">
+  <p class="meta" style="margin:16px 0 0"><a href="index.html">首頁</a> › <a href="index.html#all">全部遊戲</a> › <span id="crumb">遊戲</span></p>
+  <div id="game"><article style="margin-top:20px"><h1>星刃無雙</h1><p>樂樂親手製作的遊戲「星刃無雙」。免費遊玩，歡迎按讚、評分和留言！</p>
+<p><a href="https://claude.ai/artifact/81NDe3DjQc88yNBvaVBv7V">▶ 開始遊玩</a></p></article></div>
+</main>
+
+<script src="config.js?v=10"></script>
+<script src="common.js?v=10"></script>
+<script src="site.js?v=10"></script>
+<script src="fx.js?v=10"></script>
+<script>
+{
+siteStart('all');
+const id = window.GAME_ID || new URLSearchParams(location.search).get('id') || '';
+const S = { g: null, others: [], ups: [], cms: null };
+const pageUrl = () => SITE_URL + gamePath(id);
+
+function render() {
+  const g = S.g, my = mine.stars[g.id] || 0, fav = local.isFav(g.id);
+  const mobileWarn = isMobile && !g.devices?.includes('mobile');
+  document.title = `${g.title}｜樂樂遊戲館 Lele Games`;
+  $('crumb').textContent = g.title;
+  $('game').innerHTML = `
+  <div class="gp">
+    <div>
+      <div class="cover"><div class="ph">${pic(g)}${badges(g)}</div></div>
+      <section class="panel" style="margin-top:16px" aria-labelledby="h-about"><h2 id="h-about" style="font-size:20px;margin-bottom:6px">遊戲介紹</h2>
+        <p class="prose">${g.description ? esc(g.description) : '<span class="meta">樂樂還沒有寫介紹，先玩玩看吧！</span>'}</p>
+        ${g.controls ? `<h3 style="font-size:17px;margin:12px 0 4px">怎麼玩</h3><p class="prose">${esc(g.controls)}</p>` : ''}
+      </section>
+      ${S.ups.length ? `<section class="panel" style="margin-top:16px" aria-labelledby="h-log"><h2 id="h-log" style="font-size:20px;margin-bottom:8px">更新紀錄</h2>
+        <ul class="log">${S.ups.map(u => `<li><b>${u.version ? 'v' + esc(u.version) : '更新'}</b> <small>${fmtDate(u.created_at)}</small><div>${esc(u.summary)}</div></li>`).join('')}</ul></section>` : ''}
+      <section class="panel" style="margin-top:16px" aria-labelledby="h-cm"><h2 id="h-cm" style="font-size:20px;margin-bottom:8px">玩家留言</h2>
+        <ul class="cms">${!S.cms ? '<li class="meta">載入中…</li>' : S.cms.length ? S.cms.map(c => `<li><b>${esc(c.name)}</b>${esc(c.body)} <small>${esc(fmtTime(c.created_at))}</small></li>`).join('') : '<li class="meta">還沒有留言，當第一個吧！</li>'}</ul>
+        <form class="cf" id="cf"><input name="n" maxlength="12" placeholder="暱稱（可不填）" aria-label="暱稱" value="${esc(ls.get('ll-name', ''))}"><input name="t" maxlength="200" placeholder="寫下你的心得…" aria-label="留言內容" required><button>送出</button></form>
+        <p class="meta" style="margin:6px 0 0">留言會先經過爸媽審核才會顯示。請不要寫真實姓名、學校、電話等個人資料，也不能放網址。</p>
+        <p class="meta" id="cmsg" role="status"></p>
+      </section>
+    </div>
+    <aside>
+      <h1>${esc(g.title)}</h1>
+      <div class="tags">${(g.categories || []).map(c => `<span>${esc(CATS[c] || c)}</span>`).join('')}${(g.devices || []).map(d => `<span>${esc(DEVS[d] || d)}</span>`).join('')}</div>
+      <dl class="facts">
+        <dt>評分</dt><dd>${g.raters ? `★ ${(+g.avg_stars).toFixed(1)}（${g.raters} 人評分）` : '還沒有人評分'}</dd>
+        <dt>喜歡</dt><dd>♥ ${g.likes}</dd>
+        <dt>點擊開始玩</dt><dd>${g.plays} 次</dd>
+        ${g.difficulty ? `<dt>難度</dt><dd>${DIFF[g.difficulty]}</dd>` : ''}
+        <dt>支援裝置</dt><dd>${g.devices?.length ? esc(g.devices.map(d => DEVS[d] || d).join('、')) : '尚未標示'}</dd>
+        <dt>上架日期</dt><dd>${fmtDate(g.released_at)}</dd>
+        ${g.updated_at ? `<dt>最近更新</dt><dd>${fmtDate(g.updated_at)}</dd>` : ''}
+        ${g.version ? `<dt>版本</dt><dd>v${esc(g.version)}</dd>` : ''}
+      </dl>
+      ${mobileWarn ? `<p class="notice" style="margin-bottom:10px">📱 ${g.devices?.length ? '這款遊戲建議用電腦玩，手機可能不好操作。' : '這款遊戲還沒確認能不能用手機玩，可能需要鍵盤或滑鼠。'}</p>` : ''}
+      <a class="btn pri playbtn" id="play" href="${esc(safeUrl(g.url))}" target="_blank" rel="noopener">▶ 開始遊玩</a>
+      <p class="meta" style="margin:6px 0 0">遊戲會在 claude.ai 的新分頁開啟，可以在那裡使用全螢幕。</p>
+      <div class="acts">
+        <button class="like${mine.likes[g.id] ? ' on' : ''}" data-a="like" aria-pressed="${!!mine.likes[g.id]}">♥ 讚 ${g.likes}</button>
+        <button class="fav${fav ? ' on' : ''}" data-a="fav" aria-pressed="${fav}">${fav ? '★ 已收藏' : '☆ 收藏'}</button>
+      </div>
+      <div class="stars" role="group" aria-label="給星星評分">${[1, 2, 3, 4, 5].map(n => `<button data-a="star" data-n="${n}" class="${n <= my ? 'on' : ''}" aria-label="${n} 顆星">★</button>`).join('')}</div>
+      <p class="meta" style="margin:0">${my ? `你給了 ${my} 顆星，可以隨時改。` : '點星星幫這款遊戲評分。'}收藏只保存在這台裝置。</p>
+      <h2 style="font-size:17px;margin:18px 0 8px">分享遊戲</h2>
+      <div class="acts" style="margin-top:0">
+        <button data-a="share">📤 分享</button>
+        <a class="btn" data-a="line" href="https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(pageUrl())}" target="_blank" rel="noopener">LINE 分享</a>
+        <button data-a="copy">🔗 複製網址</button>
+      </div>
+      <p class="meta" id="amsg" role="status"></p>
+    </aside>
+  </div>
+  ${S.others.length ? `<section class="sec" aria-labelledby="h-more"><div class="sh"><h2 id="h-more">你可能也會喜歡</h2></div><div class="shelf">${S.others.map(o => card(o)).join('')}</div></section>` : ''}`;
+}
+
+$('game').addEventListener('click', async e => {
+  const a = e.target.closest('[data-a]'), g = S.g;
+  if (e.target.closest('#play')) { play(g); return }
+  if (!a || !g) return;
+  const k = a.dataset.a;
+  if (k === 'fav') { local.toggleFav(g.id); render(); return }
+  if (k === 'line') { track('share', g.id); return }
+  if (k === 'copy') {
+    try { await navigator.clipboard.writeText(pageUrl()); $('amsg').textContent = '網址已複製！' } catch { $('amsg').textContent = pageUrl() }
+    track('share', g.id); return;
+  }
+  if (k === 'share') {
+    if (navigator.share) { try { await navigator.share({ title: g.title, text: `來玩樂樂做的遊戲「${g.title}」！`, url: pageUrl() }); track('share', g.id) } catch {} }
+    else { try { await navigator.clipboard.writeText(pageUrl()); $('amsg').textContent = '網址已複製，可以貼給朋友！' } catch {} track('share', g.id) }
+    return;
+  }
+  a.disabled = true;
+  try {
+    if (k === 'like') {
+      const on = await api('/rest/v1/rpc/toggle_like', { method: 'POST', body: { p_game: g.id, p_device: device } });
+      if (on) mine.likes[g.id] = 1; else delete mine.likes[g.id];
+    } else if (k === 'star') {
+      const n = +a.dataset.n;
+      await api('/rest/v1/rpc/rate_game', { method: 'POST', body: { p_game: g.id, p_device: device, p_stars: n } });
+      mine.stars[g.id] = n;
+    }
+    ls.set('ll-mine', mine);
+    await loadGame();
+  } catch (err) { $('amsg').textContent = '沒辦法送出：' + err.message; a.disabled = false }
+});
+$('game').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target;
+  const name = f.n.value.trim().slice(0, 12) || '玩家', body = f.t.value.trim().slice(0, 200);
+  if (!body) return;
+  ls.set('ll-name', f.n.value.trim());
+  f.querySelector('button').disabled = true;
+  try {
+    await api('/rest/v1/comments', { method: 'POST', body: { game_id: id, name, body, device_id: device }, prefer: 'return=minimal' });
+    f.t.value = ''; $('cmsg').textContent = '留言送出了！爸媽看過之後就會顯示，謝謝你～';
+  } catch (err) { $('cmsg').textContent = '留言沒有送出：' + err.message }
+  f.querySelector('button').disabled = false;
+});
+
+async function loadGame() {
+  const [rows, all] = await Promise.all([
+    api('/rest/v1/game_stats?select=*&id=eq.' + encodeURIComponent(id)),
+    S.others.length ? null : api('/rest/v1/game_stats?select=id,title,thumb,crop,icon,categories,released_at,updated_at,hidden,likes,plays,raters,avg_stars'),
+  ]);
+  S.g = rows[0];
+  if (!S.g) { $('game').innerHTML = '<p class="empty" style="margin-top:20px">找不到這款遊戲，可能已經下架了。<br><a href="index.html#all">回到全部遊戲</a></p>'; return }
+  if (all) {
+    const cats = new Set(S.g.categories || []);
+    S.others = all.filter(o => o.id !== id && !o.hidden)
+      .map(o => [o, (o.categories || []).filter(c => cats.has(c)).length + Math.random() * .5]).sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0]);
+  }
+  render();
+}
+async function start() {
+  if (!configured() || !id) { $('game').innerHTML = '<p class="empty">找不到遊戲。</p>'; return }
+  try { await loadGame() } catch (err) { $('game').innerHTML = `<p class="empty">載入失敗：${esc(err.message)}，請稍後重新整理。</p>`; return }
+  if (!S.g) return;
+  api('/rest/v1/game_updates?select=version,summary,created_at&order=created_at.desc&game_id=eq.' + encodeURIComponent(id)).then(u => { S.ups = u; render() }).catch(() => {});
+  api('/rest/v1/comments?select=name,body,created_at&order=created_at.asc&game_id=eq.' + encodeURIComponent(id)).then(c => { S.cms = c; render() }).catch(() => { S.cms = []; render() });
+}
+start();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>支持樂樂｜樂樂遊戲館 Lele Games</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#040814">
+<link rel="icon" href="assets/images/icon-32.png" sizes="32x32">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=10">
+</head>
+<body>
+<main class="in" id="main">
+  <article class="article">
+    <h1>💛 支持樂樂</h1>
+    <div id="closed" class="panel" style="margin-top:14px"><p>目前沒有開放贊助。所有遊戲都免費，歡迎直接<a href="index.html#all">去玩遊戲</a>！</p></div>
+    <div id="open" hidden>
+      <div class="panel" style="margin-top:14px;font-size:17px;line-height:1.9">
+        <p>謝謝你喜歡樂樂的遊戲！</p>
+        <p>每一次遊玩、按讚和留言，都是讓我繼續創作的動力。</p>
+        <p>如果您是<b>成年人</b>，也願意支持我的創作，可以透過爸媽管理的贊助管道，支持未來的遊戲開發。</p>
+        <p>所有遊戲依然免費，不贊助也能享有完整的遊戲體驗。</p>
+      </div>
+      <div class="panel" style="margin-top:14px">
+        <p class="notice">這個頁面只提供給成年人。小朋友請不要自己付款，有任何問題請先問爸媽。</p>
+        <p style="margin:12px 0 6px">可以參考的自願支持金額：NT$30、NT$50、NT$100，或自訂金額（在付款頁面輸入）。</p>
+        <p id="note" class="meta"></p>
+        <label class="ck" style="margin:12px 0"><input type="checkbox" id="adult"> 我是成年人，了解這是自願的支持，不會獲得任何遊戲內的好處</label>
+        <a class="btn pri" id="pay" href="#" target="_blank" rel="noopener" aria-disabled="true" style="pointer-events:none;opacity:.5">前往爸媽管理的贊助頁面 ↗</a>
+        <p class="meta" style="margin-top:10px">付款在第三方金流網站完成，本網站不會蒐集或保存任何付款資料，也不公開贊助者資訊。</p>
+      </div>
+    </div>
+  </article>
+</main>
+<script src="config.js?v=10"></script>
+<script src="common.js?v=10"></script>
+<script src="site.js?v=10"></script>
+<script src="fx.js?v=10"></script>
+<script>
+{
+siteStart('');
+loadSettings().then(s => {
+  const url = typeof s.donationUrl === 'string' ? s.donationUrl : '';
+  const on = s.enableDonation === true && /^https:\/\/[^\s"<>]+$/.test(url);
+  $('open').hidden = !on; $('closed').hidden = on;
+  if (!on) return;
+  $('pay').href = url;
+  if (typeof s.donationNote === 'string') $('note').textContent = s.donationNote;
+  $('adult').addEventListener('change', e => {
+    $('pay').style.pointerEvents = e.target.checked ? '' : 'none';
+    $('pay').style.opacity = e.target.checked ? '' : '.5';
+    $('pay').setAttribute('aria-disabled', !e.target.checked);
+  });
+});
+}
+</script>
+</body>
+</html>

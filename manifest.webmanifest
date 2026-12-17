@@ -1,0 +1,15 @@
+{
+  "name": "樂樂遊戲館 Lele Games",
+  "short_name": "樂樂遊戲館",
+  "description": "小小創意，大大冒險！樂樂親手製作的遊戲收藏館。",
+  "lang": "zh-Hant-TW",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#040814",
+  "theme_color": "#040814",
+  "icons": [
+    { "src": "assets/images/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/images/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

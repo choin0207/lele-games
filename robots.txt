@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /lele-games/admin.html
+
+Sitemap: https://choin0207.github.io/lele-games/sitemap.xml

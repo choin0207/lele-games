@@ -1,233 +1,318 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>樂樂遊戲館</title>
-<meta name="description" content="樂樂自己做的遊戲都在這裡，點一下就能玩，還可以按讚、評分和留言。">
+<title>樂樂遊戲館 Lele Games｜小小創意，大大冒險！</title>
+<meta name="description" content="樂樂遊戲館收藏了樂樂親手製作的遊戲，免費遊玩，歡迎按讚、評分、留言，一起讓遊戲變得更好玩！">
+<link rel="canonical" href="https://choin0207.github.io/lele-games/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="樂樂遊戲館 Lele Games">
+<meta property="og:title" content="樂樂遊戲館 Lele Games｜小小創意，大大冒險！">
+<meta property="og:description" content="這裡收藏了樂樂親手製作的遊戲，歡迎來玩，也歡迎和我一起讓遊戲變得更好玩！">
+<meta property="og:url" content="https://choin0207.github.io/lele-games/">
+<meta property="og:image" content="https://choin0207.github.io/lele-games/assets/images/og-default.jpg">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#040814">
+<link rel="icon" href="assets/images/icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/images/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"樂樂遊戲館 Lele Games","url":"https://choin0207.github.io/lele-games/","inLanguage":"zh-Hant-TW","description":"小朋友親手製作的免費小遊戲收藏館"}</script>
+<script>// old share links (#g-<id>) now open the game's own page
+if (/^#g-/.test(location.hash)) location.replace('g/' + location.hash.slice(3) + '/');</script>
 </head>
 <body>
-<header>
-  <div>
-    <h1>樂樂遊戲館</h1>
-    <p>點一個方塊進入遊戲，玩完記得按讚、評分、留言！</p>
+<main class="in" id="main">
+  <section class="hero" aria-labelledby="h1">
+    <div>
+      <h1 id="h1">樂樂遊戲館</h1>
+      <p class="tag">小小創意，大大冒險！</p>
+      <p>這些遊戲都是我自己做的，快來挑戰看看吧！<br>歡迎來玩，也歡迎和我一起讓遊戲變得更好玩！</p>
+      <div class="cta"><a class="btn pri" href="#all">🎮 立即玩遊戲</a><button class="btn sec" id="rnd" type="button">🎲 隨機玩一款</button></div>
+    </div>
+    <div id="hero-game"></div>
+  </section>
+
+  <section class="sec" aria-label="平台統計"><div class="stats" id="stats"></div><p class="meta" id="statnote"></p></section>
+
+  <section class="sec" id="mine-sec" hidden aria-labelledby="h-mine">
+    <div class="sh"><div><h2 id="h-mine">我的遊戲角落</h2><p>最近玩過和收藏只保存在這台裝置，換手機或清除瀏覽資料就會不見。</p></div></div>
+    <div id="mine"></div>
+  </section>
+
+  <section class="sec" id="pick-sec" hidden aria-labelledby="h-pick">
+    <div class="sh"><div><h2 id="h-pick">⭐ 本週推薦</h2><p>爸媽和樂樂挑選的遊戲</p></div></div>
+    <div class="shelf" id="pick"></div>
+  </section>
+
+  <section class="sec" id="chal-sec" hidden aria-labelledby="h-chal">
+    <div class="sh"><div><h2 id="h-chal">🏆 每週挑戰</h2></div></div>
+    <div class="panel" id="chal"></div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-new">
+    <div class="sh"><div><h2 id="h-new">🆕 最新推出</h2><p>發布 14 天內的遊戲會有 NEW 標記</p></div></div>
+    <div class="shelf" id="newest"><p class="empty">載入中…</p></div>
+  </section>
+
+  <section class="sec" id="upd-sec" hidden aria-labelledby="h-upd">
+    <div class="sh"><div><h2 id="h-upd">🛠️ 最近更新</h2><p>舊遊戲也會變得更好玩</p></div><a href="news.html">看全部更新 →</a></div>
+    <div class="shelf" id="updated"></div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-rank">
+    <div class="sh"><div><h2 id="h-rank">🔥 熱門排行榜</h2><p id="ranknote"></p></div>
+      <div class="tabs" role="tablist" id="rtabs">
+        <button role="tab" data-k="week" aria-selected="true">本週熱門</button><button role="tab" data-k="month" aria-selected="false">本月熱門</button>
+        <button role="tab" data-k="all" aria-selected="false">歷史熱門</button><button role="tab" data-k="fav" aria-selected="false">玩家最愛</button></div></div>
+    <ol class="rank" id="rank"></ol>
+  </section>
+
+  <section class="sec" id="all" aria-labelledby="h-all">
+    <div class="sh"><div><h2 id="h-all">🎮 全部遊戲</h2><p id="count"></p></div></div>
+    <div class="filters">
+      <div class="row"><label class="sr" for="q">搜尋遊戲</label><input id="q" type="search" placeholder="🔍 找遊戲名稱…" autocomplete="off">
+        <label class="sr" for="sort">排序</label><select id="sort"><option value="new">最新推出</option><option value="plays">最多人玩</option><option value="like">最多讚</option><option value="star">評價最好</option><option value="name">名稱</option></select></div>
+      <div class="chips" id="cats" aria-label="遊戲分類（可複選）"></div>
+      <div class="chips" id="devs" aria-label="裝置篩選"></div>
+    </div>
+    <div class="wall" id="wall"></div>
+    <div class="more"><button id="more" type="button" hidden>載入更多遊戲</button></div>
+  </section>
+
+  <section class="sec" id="diary-sec" aria-labelledby="h-diary">
+    <div class="sh"><div><h2 id="h-diary">📔 樂樂的開發日記</h2><p>看看我最近在做什麼</p></div><a href="news.html#diary">看全部日記 →</a></div>
+    <div class="posts" id="posts"><p class="empty">載入中…</p></div>
+  </section>
+
+  <div class="duo sec">
+    <section class="panel poll" id="poll-sec" aria-labelledby="h-poll">
+      <h2 id="h-poll" style="margin-bottom:10px">🗳️ 下一款遊戲你想玩什麼？</h2>
+      <div id="poll"><p class="meta">目前沒有進行中的投票。</p></div>
+    </section>
+    <section class="panel" aria-labelledby="h-idea">
+      <h2 id="h-idea" style="margin-bottom:4px">💡 玩家的點子成真了</h2>
+      <p class="meta" style="margin:0 0 10px">大家的建議經過爸媽整理後，會在這裡公開進度（不會顯示是誰說的）。</p>
+      <ul class="ideas" id="ideas"><li class="meta">還沒有公開的點子，快到下面寫建議給樂樂！</li></ul>
+    </section>
   </div>
-  <div class="bar">
-    <input id="q" type="search" placeholder="找遊戲…" aria-label="找遊戲">
-    <select id="sort" aria-label="排序">
-      <option value="new">最新加入</option>
-      <option value="like">最多讚</option>
-      <option value="star">評分最高</option>
-      <option value="cm">最多留言</option>
-    </select>
-  </div>
-</header>
-<div class="status" id="st" role="status">遊戲載入中…</div>
-<main>
-  <div id="wall" tabindex="0" aria-label="遊戲方塊牆，按住往下拖曳可以看更多遊戲">
-    <div id="grid"></div>
-    <button id="more" type="button"></button>
-  </div>
-  <p class="hint" id="hint">↕ 按住方塊牆往下拖，看更多遊戲</p>
-  <section class="box">
-    <h2>給樂樂的建議</h2>
-    <p class="meta">想要什麼新遊戲？哪裡可以更好玩？寫給樂樂，只有樂樂和爸媽看得到。</p>
-    <form id="sugf" class="row"><input id="sn" maxlength="12" placeholder="暱稱" aria-label="暱稱"><input id="sb" maxlength="300" placeholder="我的建議是…" aria-label="建議內容" required><button>送出建議</button></form>
-    <div class="meta" id="smsg" role="status"></div>
+
+  <section class="sec panel" id="suggest" aria-labelledby="h-sug">
+    <h2 id="h-sug">✉️ 給樂樂的建議</h2>
+    <p class="meta">想要什麼新遊戲？哪裡可以更好玩？只有樂樂和爸媽看得到。</p>
+    <p class="notice">⚠️ 請不要寫真實姓名、電話、學校、地址或其他個人資料。暱稱可以不填。</p>
+    <form class="stack" id="sugf" style="margin-top:12px">
+      <div class="fg"><label>分類<select id="scat"></select></label><label>暱稱（可不填）<input id="sn" maxlength="12" placeholder="例如：小太空人"></label></div>
+      <label class="lb">建議內容<textarea id="sb" maxlength="300" required placeholder="我的建議是…"></textarea></label>
+      <div><button class="pri">送出建議</button> <span class="meta" id="smsg" role="status"></span></div>
+    </form>
   </section>
 </main>
-<footer>按讚和評分每台裝置算一次。留言會先經過爸媽審核才會顯示。 · <a href="admin.html">管理</a></footer>
 
-<dialog id="dlg" aria-labelledby="dt">
-  <button class="x" id="close" aria-label="關閉">✕</button>
-  <div id="dbody"></div>
-</dialog>
-
-<script src="fx.js?v=9"></script>
-<script src="config.js?v=9"></script>
-<script src="common.js?v=9"></script>
+<script src="config.js?v=10"></script>
+<script src="common.js?v=10"></script>
+<script src="site.js?v=10"></script>
+<script src="fx.js?v=10"></script>
 <script>
 {
+siteStart(location.hash === '#all' ? 'all' : 'home');
+const S = { games: [], cats: new Set(), devs: new Set(), shown: 0, rk: 'week', updates: [] };
+const byId = id => S.games.find(g => g.id === id);
+const visible = () => S.games.filter(g => !g.hidden);
+$('scat').innerHTML = Object.entries(SUG_CATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 
-const COLORS = ['#1f5fff', '#ff3d5a', '#00a36c', '#8a4dff', '#ff7a00', '#0096b4', '#d6337f', '#4a6b00'];
-const S = { games: [], cms: {}, shown: 0, cur: null };
-const mine = ls.get('ll-mine', { likes: {}, stars: {} });
-let device = ls.get('ll-device', '');
-if (!device) { device = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); ls.set('ll-device', device) }
-const msg = t => { $('st').textContent = t };
-const color = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length] };
-const stars = g => g.raters ? `★ ${(+g.avg_stars).toFixed(1)}` : '★ —';
-
-function list() {
-  const q = $('q').value.trim().toLowerCase(), so = $('sort').value;
-  const k = { new: g => -Date.parse(g.created_at), like: g => -g.likes, star: g => -g.avg_stars, cm: g => -g.comments }[so];
-  return S.games.filter(g => !q || String(g.title).toLowerCase().includes(q)).sort((a, b) => k(a) - k(b));
+// ---------- stats ----------
+function renderStats(st) {
+  const items = [['🎮', st.games, '已創作遊戲'], st.plays > 0 && ['🚀', st.plays, '累積點擊開始玩'],
+    st.likes > 0 && ['❤️', st.likes, '收到的喜歡'], st.last_update && ['🛠️', fmtDate(st.last_update), '最近更新']].filter(Boolean);
+  $('stats').innerHTML = items.map(([i, n, t]) => `<div><b>${i} ${esc(n)}</b><span>${t}</span></div>`).join('');
+  $('statnote').textContent = st.plays > 0
+    ? `「點擊開始玩」＝按下開始遊玩的次數，同一台裝置 30 分鐘內只算一次；約 ${st.players} 台不重複裝置（以瀏覽器隨機代號估算，不是真實人數）。遊戲在 claude.ai 上執行，無法得知是否真的玩完。`
+    : '遊玩次數從新版網站上線後開始累計。';
 }
 
-// ---------- tile wall ----------
-// columns currently shown by the auto-fill grid
-const cols = () => Math.max(1, getComputedStyle($('grid')).gridTemplateColumns.split(' ').filter(Boolean).length);
-// one batch = whole rows, at least enough to fill the wall twice over
-const step = () => { const c = cols(), tile = $('grid').clientWidth / c || 150; return c * Math.max(3, Math.ceil(2 * ($('wall').clientHeight || 600) / tile)) };
-
-function renderWall() {
-  const w = $('wall'), top = w.scrollTop, c = cols();
-  if (!S.shown) S.shown = step();
-  S.shown = Math.ceil(S.shown / c) * c;            // never leave a half-empty last row
-  const all = list(), show = all.slice(0, S.shown);
-  $('grid').innerHTML = show.map(g => `<button class="tile${thumbUrl(g.thumb) ? ' pic' : ''}" data-id="${esc(g.id)}" style="--c:${color(g.id)}">
-      ${thumbUrl(g.thumb) ? `<img class="tp" src="${esc(thumbUrl(g.thumb))}" style="${cropStyle(g.crop)}" alt="" loading="lazy" draggable="false">` : ''}
-      <span class="ti">${esc(g.icon || '🎮')}</span>
-      <span class="tt">${esc(g.title)}</span>
-      <span class="ts"><span>♥ ${g.likes}</span><span>${stars(g)}</span><span>💬 ${g.comments}</span></span>
-    </button>`).join('') || (S.games.length ? '<p class="empty">沒有符合的遊戲。</p>' : '');
-  const left = all.length - show.length, scrolls = w.scrollHeight > w.clientHeight + 4;
-  $('more').textContent = left > 0 ? `還有 ${left} 個遊戲 ↓ 往下拖或點這裡` : (scrolls ? '已經到底囉！' : '');
-  $('more').hidden = !$('more').textContent;
-  $('more').disabled = left <= 0;
-  $('hint').hidden = !scrolls;
-  w.scrollTop = top;
-  fill();
-}
-// add the next batch whenever the bottom of the wall is near (also when nothing scrolls yet)
-function fill() {
-  const w = $('wall');
-  if (S.shown < list().length && w.scrollTop + w.clientHeight >= w.scrollHeight - 300) { S.shown += step(); renderWall() }
-}
-$('wall').addEventListener('scroll', fill, { passive: true });
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderWall, 150) });
-
-// a picture that fails to load falls back to the emoji
-document.addEventListener('error', e => {
-  const im = e.target; if (!(im instanceof HTMLImageElement)) return;
-  if (im.classList.contains('tp')) { im.closest('.tile')?.classList.remove('pic'); im.remove() }
-  if (im.classList.contains('dp')) im.remove();
-}, true);
-
-// drag-to-scroll for mouse / pen (touch already scrolls natively)
-{
-  const w = $('wall'); let drag = null;
-  w.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'touch' || e.button !== 0) return;
-    drag = { y: e.clientY, top: w.scrollTop, moved: false, id: e.pointerId };
-  });
-  w.addEventListener('pointermove', e => {
-    if (!drag) return;
-    const dy = e.clientY - drag.y;
-    if (!drag.moved && Math.abs(dy) > 6) { drag.moved = true; w.setPointerCapture(drag.id); w.classList.add('dragging') }
-    if (drag.moved) { w.scrollTop = drag.top - dy; fill() }
-  });
-  const end = () => { if (drag?.moved) { w.dataset.justDragged = '1'; setTimeout(() => delete w.dataset.justDragged, 0) } drag = null; w.classList.remove('dragging') };
-  w.addEventListener('pointerup', end); w.addEventListener('pointercancel', end);
-  w.addEventListener('click', e => {
-    if (w.dataset.justDragged) { e.preventDefault(); e.stopPropagation(); return }
-    if (e.target.closest('#more')) { if (S.shown < list().length) { S.shown += step(); renderWall() } return }
-    const t = e.target.closest('.tile'); if (t) location.hash = 'g-' + t.dataset.id;
-  }, true);
+// ---------- hero / picks / shelves ----------
+function renderTop() {
+  const games = visible();
+  const feats = games.filter(g => g.featured);
+  const newest = [...games].sort((a, b) => new Date(b.released_at) - new Date(a.released_at));
+  const hero = feats[0] || newest[0];
+  $('hero-game').innerHTML = hero ? `<a class="feat" href="${gamePath(hero.id)}">
+      <span class="lab">${feats[0] ? '⭐ 主打遊戲' : '🆕 最新推出'}</span>
+      <div class="ph">${pic(hero)}</div>
+      <div class="fi"><b>${esc(hero.title)}</b><span class="meta">${esc(hero.featured_reason || hero.description || '點進去看看，開始遊玩！')}</span></div></a>` : '';
+  $('pick-sec').hidden = !feats.length;
+  $('pick').innerHTML = feats.map(g => card(g, g.featured_reason ? `<em>${esc(g.featured_reason)}</em>` : '')).join('');
+  $('newest').innerHTML = newest.slice(0, 10).map(g => card(g, ` · ${fmtDate(g.released_at)}`)).join('') || '<p class="empty">還沒有遊戲</p>';
+  const upd = games.filter(g => g.updated_at).sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at)).slice(0, 10);
+  $('upd-sec').hidden = !upd.length;
+  $('updated').innerHTML = upd.map(g => {
+    const u = S.updates.find(x => x.game_id === g.id);
+    return card(g, ` · ${g.version ? 'v' + esc(g.version) + ' · ' : ''}${fmtDate(g.updated_at)} 更新${u ? `<em>${esc(u.summary.slice(0, 40))}</em>` : ''}`);
+  }).join('');
 }
 
-// ---------- game detail ----------
-function renderDetail() {
-  const g = S.games.find(x => x.id === S.cur); if (!g) return;
-  const my = mine.stars[g.id] || 0, cm = S.cms[g.id];
-  $('dbody').innerHTML = `
-    ${thumbUrl(g.thumb) ? `<img class="dp" src="${esc(thumbUrl(g.thumb))}" alt="${esc(g.title)} 遊戲畫面">` : ''}
-    <div class="dh" style="--c:${color(g.id)}"><span class="ti">${esc(g.icon || '🎮')}</span><div><h2 id="dt">${esc(g.title)}</h2>
-      <div class="meta">${g.raters ? `★ ${(+g.avg_stars).toFixed(1)}（${g.raters} 人評分）` : '還沒有人評分'} · ♥ ${g.likes} · ${g.comments} 則留言</div></div></div>
-    <a class="play" href="${esc(safeUrl(g.url))}" target="_blank" rel="noopener">▶ 開始玩</a>
-    <div class="acts">
-      <button class="like${mine.likes[g.id] ? ' on' : ''}" data-a="like" aria-pressed="${!!mine.likes[g.id]}">♥ 讚 ${g.likes}</button>
-      <div class="stars" role="group" aria-label="給星星">${[1, 2, 3, 4, 5].map(n => `<button data-a="star" data-n="${n}" class="${n <= my ? 'on' : ''}" aria-label="${n} 顆星">★</button>`).join('')}</div>
-    </div>
-    <div class="cm">
-      <h3>留言</h3>
-      <ul>${!cm ? '<li>載入中…</li>' : cm.length ? cm.map(c => `<li><b>${esc(c.name)}</b>${esc(c.body)}<small>${esc(fmtTime(c.created_at))}</small></li>`).join('') : '<li>還沒有留言，當第一個吧！</li>'}</ul>
-      <form id="cf"><input name="n" maxlength="12" placeholder="暱稱" aria-label="暱稱" value="${esc(ls.get('ll-name', ''))}"><input name="t" maxlength="200" placeholder="寫下你的心得…" aria-label="留言內容" required><button>送出</button></form>
-      <div class="meta" id="cmsg" role="status"></div>
-    </div>`;
+// ---------- my corner (this device only) ----------
+function renderMine() {
+  const rec = local.recent().map(byId).filter(Boolean), fav = local.favs().map(byId).filter(Boolean);
+  const got = ls.get('ll-badges', {});
+  const has = rec.length || fav.length || Object.keys(got).length;
+  $('mine-sec').hidden = !has;
+  if (!has) return;
+  $('mine').innerHTML =
+    (rec.length ? `<h3 style="margin:4px 0 8px">🕹️ 最近玩過</h3><div class="shelf">${rec.slice(0, 8).map(g => card(g)).join('')}</div>` : '') +
+    (fav.length ? `<h3 style="margin:10px 0 8px">⭐ 我的收藏</h3><div class="shelf">${fav.map(g => card(g)).join('')}</div>` : '') +
+    `<h3 style="margin:10px 0 8px">🏅 我的成就</h3><div class="badges">${Object.entries(BADGES).map(([k, [i, t]]) => `<span class="${got[k] ? '' : 'off'}">${i} ${t}</span>`).join('')}</div>`;
 }
-async function loadComments(id) {
-  try { S.cms[id] = await api('/rest/v1/comments?select=name,body,created_at&order=created_at.asc&game_id=eq.' + encodeURIComponent(id)) }
-  catch (e) { S.cms[id] = []; msg('留言載入失敗：' + e.message) }
-  if (S.cur === id) renderDetail();
+
+// ---------- rankings (real data only) ----------
+const RK = {
+  week: { f: g => g.plays_7d + 2 * g.likes_7d, note: '最近 7 天：點擊開始玩次數 ＋ 新增讚數 × 2', v: g => `▶ ${g.plays_7d} · ♥ ${g.likes_7d}` },
+  month: { f: g => g.plays_30d + 2 * g.likes_30d, note: '最近 30 天：點擊開始玩次數 ＋ 新增讚數 × 2', v: g => `▶ ${g.plays_30d} · ♥ ${g.likes_30d}` },
+  all: { f: g => g.plays + 2 * g.likes + g.comments, note: '全部時間：點擊開始玩 ＋ 讚 × 2 ＋ 留言數', v: g => `▶ ${g.plays} · ♥ ${g.likes} · 💬 ${g.comments}` },
+  fav: { f: g => g.raters ? g.bayes_stars : 0, note: '依星星評價排序；評分人數少的遊戲會先被拉向 3 顆星，避免一個五星就排第一', v: g => `★ ${(+g.avg_stars).toFixed(1)}（${g.raters} 人）` },
+};
+function renderRank() {
+  const r = RK[S.rk];
+  const list = visible().map(g => [g, r.f(g)]).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  $('ranknote').textContent = r.note;
+  $('rank').innerHTML = list.length ? list.map(([g]) => `<li><a href="${gamePath(g.id)}"><div class="ph">${pic(g)}</div><b>${esc(g.title)}</b><span class="v">${r.v(g)}</span></a></li>`).join('')
+    : '<li class="empty">還沒有足夠的資料，快去玩遊戲、按讚和評分吧！</li>';
 }
-function route() {
-  const m = location.hash.match(/^#g-(.+)$/), id = m && decodeURIComponent(m[1]);
-  const d = $('dlg');
-  if (id && S.games.some(g => g.id === id)) {
-    S.cur = id; renderDetail();
-    if (!d.open) { S.wallTop = $('wall').scrollTop; d.showModal() }
-    loadComments(id);
+$('rtabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-k]'); if (!b) return;
+  S.rk = b.dataset.k;
+  $('rtabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b));
+  renderRank();
+});
+
+// ---------- all games ----------
+$('cats').innerHTML = Object.entries(CATS).filter(([k]) => k !== 'two_player').map(([k, v]) => `<button type="button" data-c="${k}" aria-pressed="false">${v}</button>`).join('');
+$('devs').innerHTML = [['mobile', '📱 手機可玩'], ['desktop', '💻 電腦可玩'], ['two_player', '👥 雙人遊戲']].map(([k, v]) => `<button type="button" data-d="${k}" aria-pressed="false">${v}</button>`).join('');
+function filtered() {
+  const q = $('q').value.trim().toLowerCase();
+  let l = visible().filter(g => (!q || g.title.toLowerCase().includes(q) || (g.description || '').toLowerCase().includes(q))
+    && (!S.cats.size || (g.categories || []).some(c => S.cats.has(c)))
+    && [...S.devs].every(d => d === 'two_player' ? g.categories?.includes('two_player') : g.devices?.includes(d)));
+  const s = $('sort').value;
+  const k = { new: g => +new Date(g.released_at), plays: g => g.plays, like: g => g.likes, star: g => g.raters ? g.bayes_stars : 0 }[s];
+  return s === 'name' ? l.sort((a, b) => a.title.localeCompare(b.title, 'zh-Hant')) : l.sort((a, b) => k(b) - k(a));
+}
+const pageSize = () => { const c = getComputedStyle($('wall')).gridTemplateColumns.split(' ').length || 4; return c * Math.max(3, Math.ceil(12 / c)) };
+function renderWall(reset) {
+  const l = filtered();
+  if (reset || !S.shown) S.shown = pageSize();
+  $('wall').innerHTML = l.slice(0, S.shown).map(tile).join('') || '<p class="empty" style="grid-column:1/-1">找不到符合的遊戲，換個條件試試看。</p>';
+  $('count').textContent = `共 ${l.length} 款${S.cats.size || S.devs.size || $('q').value ? '符合條件' : ''}遊戲`;
+  const left = l.length - S.shown;
+  $('more').hidden = left <= 0;
+  $('more').textContent = `載入更多遊戲（還有 ${left} 款）`;
+  const devNote = S.devs.size && visible().some(g => !g.devices?.length);
+  if (devNote) $('count').textContent += '；部分遊戲還沒標示支援裝置，所以不會出現在裝置篩選中';
+}
+$('more').addEventListener('click', () => { S.shown += pageSize(); renderWall() });
+$('q').addEventListener('input', () => renderWall(true));
+$('sort').addEventListener('change', () => renderWall(true));
+for (const [el, set, attr] of [[$('cats'), S.cats, 'c'], [$('devs'), S.devs, 'd']]) el.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const k = b.dataset[attr], on = !set.has(k);
+  on ? set.add(k) : set.delete(k); b.setAttribute('aria-pressed', on); renderWall(true);
+});
+$('rnd').addEventListener('click', () => {
+  const g = pickRandom(visible()); if (!g) return;
+  if (isMobile && !g.devices?.includes('mobile')) toast('還沒有確認可以用手機玩的遊戲，先幫你隨機選一款');
+  location.href = gamePath(g.id);
+});
+if (location.hash === '#search') setTimeout(() => { $('all').scrollIntoView(); $('q').focus() }, 300);
+
+// ---------- weekly challenge ----------
+async function loadChallenge() {
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+  const c = (await api(`/rest/v1/challenges?select=*&starts_on=lte.${today}&ends_on=gte.${today}&order=starts_on.desc&limit=1`))[0];
+  const g = c && byId(c.game_id);
+  $('chal-sec').hidden = !g;
+  if (!g) return;
+  $('chal').innerHTML = `<div class="chal"><div class="ph">${pic(g)}</div><div><b style="font-size:19px">${esc(c.goal)}</b>
+    <p class="meta" style="margin:4px 0 10px">挑戰遊戲：${esc(g.title)}（到 ${esc(c.ends_on)} 為止）<br>這是自己挑戰的小目標：目前遊戲無法自動回傳分數，所以沒有線上成績排行榜。</p>
+    <a class="btn pri" href="${gamePath(g.id)}">接受挑戰 →</a></div></div>`;
+}
+
+// ---------- diary ----------
+async function loadPosts() {
+  const p = await api('/rest/v1/posts?select=id,title,body,category,created_at&published=eq.true&order=created_at.desc&limit=3');
+  $('posts').innerHTML = p.length ? p.map(x => `<a class="post" href="news.html?post=${x.id}"><span class="pc">${esc(POST_CATS[x.category] || '')} · ${fmtDate(x.created_at)}</span><b>${esc(x.title)}</b><p>${esc(x.body)}</p></a>`).join('')
+    : '<p class="empty">樂樂還沒有寫日記，敬請期待！</p>';
+}
+
+// ---------- poll ----------
+async function loadPoll() {
+  const now = new Date().toISOString();
+  const polls = await api(`/rest/v1/polls?select=*&active=eq.true&or=(closes_at.is.null,closes_at.gt.${now})&order=created_at.desc&limit=1`);
+  const p = polls[0]; if (!p) return;
+  const res = await api('/rest/v1/poll_results?select=*&order=sort.asc&poll_id=eq.' + p.id);
+  const voted = ls.get('ll-votes', {})[p.id];
+  const total = res.reduce((a, r) => a + r.votes, 0);
+  const until = p.closes_at ? `投票到 ${fmtDate(p.closes_at)} 截止` : '';
+  if (voted) {
+    $('poll').innerHTML = `<p style="margin:0 0 8px;font-weight:800">${esc(p.question)}</p>` + res.map(r => {
+      const pc = total ? Math.round(r.votes / total * 100) : 0;
+      return `<div class="bar"><i style="width:${pc}%"></i><span><b>${r.option_id === voted ? '✔ ' : ''}${esc(r.label)}</b><span>${pc}%（${r.votes} 票）</span></span></div>`;
+    }).join('') + `<p class="meta">共 ${total} 票（每台裝置一票）${until ? '・' + until : ''}</p>`;
   } else {
-    S.cur = null;
-    if (d.open) {
-      d.close();
-      const t = S.wallTop || 0;
-      $('wall').scrollTop = t;
-      $('wall').focus({ preventScroll: true });
-      requestAnimationFrame(() => { $('wall').scrollTop = t });
-    }
+    $('poll').innerHTML = `<form id="pollf"><fieldset><legend>${esc(p.question)}</legend>${res.map(r => `<label><input type="radio" name="o" value="${r.option_id}" required> ${esc(r.label)}</label>`).join('')}</fieldset>
+      <button class="pri">投票</button> <span class="meta">${until}</span> <span class="meta" id="pmsg" role="status"></span></form>`;
+    $('pollf').addEventListener('submit', async e => {
+      e.preventDefault();
+      const o = +new FormData(e.target).get('o');
+      try {
+        await api('/rest/v1/rpc/vote', { method: 'POST', body: { p_poll: p.id, p_option: o, p_device: device } });
+        const v = ls.get('ll-votes', {}); v[p.id] = o; ls.set('ll-votes', v); award('first_vote'); loadPoll();
+      } catch (err) { $('pmsg').textContent = '投票沒有成功：' + err.message }
+    });
   }
 }
-function closeDetail() { if (location.hash) history.replaceState(null, '', location.pathname + location.search); route() }
-$('close').addEventListener('click', closeDetail);
-$('dlg').addEventListener('cancel', e => { e.preventDefault(); closeDetail() });
-$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) closeDetail() });
-addEventListener('hashchange', route);
 
-$('dbody').addEventListener('click', async e => {
-  const b = e.target.closest('button[data-a]'); if (!b || !S.cur) return;
-  const id = S.cur;
-  b.disabled = true;
-  try {
-    if (b.dataset.a === 'like') {
-      const on = await api('/rest/v1/rpc/toggle_like', { method: 'POST', body: { p_game: id, p_device: device } });
-      if (on) mine.likes[id] = 1; else delete mine.likes[id];
-    } else {
-      const n = +b.dataset.n;
-      await api('/rest/v1/rpc/rate_game', { method: 'POST', body: { p_game: id, p_device: device, p_stars: n } });
-      mine.stars[id] = n;
-    }
-    ls.set('ll-mine', mine);
-    await loadGames();
-  } catch (err) { $('cmsg').textContent = '沒辦法送出：' + err.message; b.disabled = false }
-});
-$('dbody').addEventListener('submit', async e => {
-  e.preventDefault();
-  const f = e.target, id = S.cur;
-  const name = f.n.value.trim().slice(0, 12) || '玩家', body = f.t.value.trim().slice(0, 200);
-  if (!body || !id) return;
-  ls.set('ll-name', f.n.value.trim());
-  try {
-    await api('/rest/v1/comments', { method: 'POST', body: { game_id: id, name, body }, prefer: 'return=minimal' });
-    f.t.value = ''; $('cmsg').textContent = '留言送出了！爸媽看過之後就會顯示，謝謝你～';
-  } catch (err) { $('cmsg').textContent = '留言沒有送出：' + err.message }
-});
-
-// ---------- data ----------
-async function loadGames() {
-  try {
-    S.games = await api('/rest/v1/game_stats?select=*');
-    msg(`共 ${S.games.length} 個遊戲`);
-    renderWall();
-    if (S.cur) renderDetail();
-  } catch (e) { msg('遊戲清單載入失敗：' + e.message + '（請稍後重新整理）') }
+// ---------- ideas ----------
+async function loadIdeas() {
+  const l = await api('/rest/v1/ideas_public?select=*&order=updated_at.desc&limit=8');
+  if (l.length) $('ideas').innerHTML = l.map(i => `<li><span class="st ${esc(i.status)}">${IDEA_STATUS[i.status] || ''}</span>${esc(i.public_text)}${i.game_id ? ` → <a href="${gamePath(i.game_id)}">${esc(i.game_title || '看遊戲')}</a>` : ''}</li>`).join('');
 }
-$('q').addEventListener('input', () => { S.shown = 0; $('wall').scrollTop = 0; renderWall() });
-$('sort').addEventListener('change', () => { S.shown = 0; $('wall').scrollTop = 0; renderWall() });
+
+// ---------- suggestions ----------
 $('sugf').addEventListener('submit', async e => {
   e.preventDefault();
   const body = $('sb').value.trim().slice(0, 300); if (!body) return;
+  const b = e.target.querySelector('button'); b.disabled = true;
   try {
-    await api('/rest/v1/suggestions', { method: 'POST', body: { name: $('sn').value.trim().slice(0, 12) || '玩家', body }, prefer: 'return=minimal' });
-    $('sb').value = ''; $('smsg').textContent = '建議送出了，謝謝你！';
-  } catch (err) { $('smsg').textContent = '建議沒有送出：' + err.message }
+    await api('/rest/v1/suggestions', { method: 'POST', body: { name: $('sn').value.trim().slice(0, 12) || null, body, category: $('scat').value, device_id: device }, prefer: 'return=minimal' });
+    $('sb').value = ''; $('smsg').textContent = '建議送出了，謝謝你！爸媽和樂樂都會看到。';
+  } catch (err) { $('smsg').textContent = '沒有送出：' + err.message }
+  b.disabled = false;
 });
 
-if (configured()) loadGames().then(route); else msg('網站還沒設定資料庫：請在 config.js 填入 Supabase 的網址和金鑰。');
+// ---------- load ----------
+const safe = p => p.catch(err => console.warn(err));
+async function start() {
+  if (!configured()) { $('newest').innerHTML = '<p class="empty">網站還沒設定資料庫。</p>'; return }
+  try {
+    const [games, st, ups] = await Promise.all([
+      api('/rest/v1/game_stats?select=*'), api('/rest/v1/site_stats?select=*'),
+      api('/rest/v1/game_updates?select=game_id,version,summary,created_at&order=created_at.desc&limit=30').catch(() => []),
+    ]);
+    S.games = games; S.updates = ups;
+    renderStats(st[0]); renderTop(); renderMine(); renderRank(); renderWall(true);
+  } catch (err) {
+    $('newest').innerHTML = `<p class="empty">遊戲載入失敗：${esc(err.message)}，請稍後重新整理。</p>`;
+    return;
+  }
+  safe(loadChallenge()); safe(loadPosts()); safe(loadPoll()); safe(loadIdeas());
+}
+start();
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => renderWall(), 200) });
 }
 </script>
 </body>
