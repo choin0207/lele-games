@@ -13,7 +13,7 @@
 <header>
   <div>
     <h1>樂樂遊戲館</h1>
-    <p>自己做的遊戲都在這裡！點「開始玩」就能玩，玩完記得按讚、評分、留言。</p>
+    <p>點一個方塊進入遊戲，玩完記得按讚、評分、留言！</p>
   </div>
   <div class="bar">
     <input id="q" type="search" placeholder="找遊戲…" aria-label="找遊戲">
@@ -27,7 +27,11 @@
 </header>
 <div class="status" id="st" role="status">遊戲載入中…</div>
 <main>
-  <div id="grid"></div>
+  <div id="wall" tabindex="0" aria-label="遊戲方塊牆，按住往下拖曳可以看更多遊戲">
+    <div id="grid"></div>
+    <div id="more" aria-hidden="true"></div>
+  </div>
+  <p class="hint" id="hint">↕ 按住方塊牆往下拖，看更多遊戲</p>
   <section class="box">
     <h2>給樂樂的建議</h2>
     <p class="meta">想要什麼新遊戲？哪裡可以更好玩？寫給樂樂，只有樂樂和爸媽看得到。</p>
@@ -37,83 +41,159 @@
 </main>
 <footer>按讚和評分每台裝置算一次。留言會先經過爸媽審核才會顯示。 · <a href="admin.html">管理</a></footer>
 
+<dialog id="dlg" aria-labelledby="dt">
+  <button class="x" id="close" aria-label="關閉">✕</button>
+  <div id="dbody"></div>
+</dialog>
+
 <script src="config.js"></script>
 <script src="common.js"></script>
 <script>
 {
-const S = { games: [], open: {}, cms: {} };
+const BATCH = 24;
+const COLORS = ['#1f5fff', '#ff3d5a', '#00a36c', '#8a4dff', '#ff7a00', '#0096b4', '#d6337f', '#4a6b00'];
+const S = { games: [], cms: {}, shown: BATCH, cur: null };
 const mine = ls.get('ll-mine', { likes: {}, stars: {} });
 let device = ls.get('ll-device', '');
 if (!device) { device = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); ls.set('ll-device', device) }
 const msg = t => { $('st').textContent = t };
+const color = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length] };
+const stars = g => g.raters ? `★ ${(+g.avg_stars).toFixed(1)}` : '★ —';
 
-function render() {
+function list() {
   const q = $('q').value.trim().toLowerCase(), so = $('sort').value;
   const k = { new: g => -Date.parse(g.created_at), like: g => -g.likes, star: g => -g.avg_stars, cm: g => -g.comments }[so];
-  const list = S.games.filter(g => !q || String(g.title).toLowerCase().includes(q)).sort((a, b) => k(a) - k(b));
-  $('grid').innerHTML = list.map(g => {
-    const my = mine.stars[g.id] || 0, cm = S.cms[g.id];
-    return `<article class="card" data-id="${esc(g.id)}">
-      <div class="top"><div class="ico">${esc(g.icon || '🎮')}</div>
-        <div><h2>${esc(g.title)}</h2>
-        <div class="meta">${g.raters ? `★ ${(+g.avg_stars).toFixed(1)}（${g.raters} 人評分）` : '還沒有人評分'} · ${g.comments} 則留言</div></div></div>
-      <a class="play" href="${esc(safeUrl(g.url))}" target="_blank" rel="noopener">▶ 開始玩</a>
-      <div class="acts">
-        <button class="like${mine.likes[g.id] ? ' on' : ''}" data-a="like" aria-pressed="${!!mine.likes[g.id]}">♥ 讚 ${g.likes}</button>
-        <div class="stars" role="group" aria-label="給星星">${[1, 2, 3, 4, 5].map(n => `<button data-a="star" data-n="${n}" class="${n <= my ? 'on' : ''}" aria-label="${n} 顆星">★</button>`).join('')}</div>
-        <button data-a="cm" aria-expanded="${!!S.open[g.id]}">💬 留言</button>
-      </div>
-      ${S.open[g.id] ? `<div class="cm">
-        <ul>${!cm ? '<li>載入中…</li>' : cm.length ? cm.map(c => `<li><b>${esc(c.name)}</b>${esc(c.body)}<small>${esc(fmtTime(c.created_at))}</small></li>`).join('') : '<li>還沒有留言，當第一個吧！</li>'}</ul>
-        <form data-a="send"><input name="n" maxlength="12" placeholder="暱稱" aria-label="暱稱" value="${esc(ls.get('ll-name', ''))}"><input name="t" maxlength="200" placeholder="寫下你的心得…" aria-label="留言內容" required><button>送出</button></form>
-      </div>` : ''}
-    </article>`;
-  }).join('') || (S.games.length ? '<p>沒有符合的遊戲。</p>' : '');
+  return S.games.filter(g => !q || String(g.title).toLowerCase().includes(q)).sort((a, b) => k(a) - k(b));
 }
 
-async function loadGames() {
-  try {
-    S.games = await api('/rest/v1/game_stats?select=*');
-    msg(`共 ${S.games.length} 個遊戲`);
-    render();
-  } catch (e) { msg('遊戲清單載入失敗：' + e.message + '（請稍後重新整理）') }
+// ---------- tile wall ----------
+function renderWall() {
+  const top = $('wall').scrollTop;
+  const all = list(), show = all.slice(0, S.shown);
+  $('grid').innerHTML = show.map(g => `<button class="tile" data-id="${esc(g.id)}" style="--c:${color(g.id)}">
+      <span class="ti">${esc(g.icon || '🎮')}</span>
+      <span class="tt">${esc(g.title)}</span>
+      <span class="ts"><span>♥ ${g.likes}</span><span>${stars(g)}</span><span>💬 ${g.comments}</span></span>
+    </button>`).join('') || (S.games.length ? '<p class="empty">沒有符合的遊戲。</p>' : '');
+  $('more').textContent = all.length > show.length ? `還有 ${all.length - show.length} 個遊戲，繼續往下拖 ↓` : (all.length > 8 ? '已經到底囉！' : '');
+  $('hint').hidden = all.length <= 8;
+  $('wall').scrollTop = top;
+}
+// load the next batch when the bottom of the wall comes into view
+const io = new IntersectionObserver(es => {
+  if (es.some(e => e.isIntersecting) && S.shown < list().length) { S.shown += BATCH; renderWall() }
+}, { root: $('wall'), rootMargin: '200px' });
+io.observe($('more'));
+
+// drag-to-scroll for mouse / pen (touch already scrolls natively)
+{
+  const w = $('wall'); let drag = null;
+  w.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' || e.button !== 0) return;
+    drag = { y: e.clientY, top: w.scrollTop, moved: false, id: e.pointerId };
+  });
+  w.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dy = e.clientY - drag.y;
+    if (!drag.moved && Math.abs(dy) > 6) { drag.moved = true; w.setPointerCapture(drag.id); w.classList.add('dragging') }
+    if (drag.moved) w.scrollTop = drag.top - dy;
+  });
+  const end = () => { if (drag?.moved) { w.dataset.justDragged = '1'; setTimeout(() => delete w.dataset.justDragged, 0) } drag = null; w.classList.remove('dragging') };
+  w.addEventListener('pointerup', end); w.addEventListener('pointercancel', end);
+  w.addEventListener('click', e => {
+    if (w.dataset.justDragged) { e.preventDefault(); e.stopPropagation(); return }
+    const t = e.target.closest('.tile'); if (t) location.hash = 'g-' + t.dataset.id;
+  }, true);
+}
+
+// ---------- game detail ----------
+function renderDetail() {
+  const g = S.games.find(x => x.id === S.cur); if (!g) return;
+  const my = mine.stars[g.id] || 0, cm = S.cms[g.id];
+  $('dbody').innerHTML = `
+    <div class="dh" style="--c:${color(g.id)}"><span class="ti">${esc(g.icon || '🎮')}</span><div><h2 id="dt">${esc(g.title)}</h2>
+      <div class="meta">${g.raters ? `★ ${(+g.avg_stars).toFixed(1)}（${g.raters} 人評分）` : '還沒有人評分'} · ♥ ${g.likes} · ${g.comments} 則留言</div></div></div>
+    <a class="play" href="${esc(safeUrl(g.url))}" target="_blank" rel="noopener">▶ 開始玩</a>
+    <div class="acts">
+      <button class="like${mine.likes[g.id] ? ' on' : ''}" data-a="like" aria-pressed="${!!mine.likes[g.id]}">♥ 讚 ${g.likes}</button>
+      <div class="stars" role="group" aria-label="給星星">${[1, 2, 3, 4, 5].map(n => `<button data-a="star" data-n="${n}" class="${n <= my ? 'on' : ''}" aria-label="${n} 顆星">★</button>`).join('')}</div>
+    </div>
+    <div class="cm">
+      <h3>留言</h3>
+      <ul>${!cm ? '<li>載入中…</li>' : cm.length ? cm.map(c => `<li><b>${esc(c.name)}</b>${esc(c.body)}<small>${esc(fmtTime(c.created_at))}</small></li>`).join('') : '<li>還沒有留言，當第一個吧！</li>'}</ul>
+      <form id="cf"><input name="n" maxlength="12" placeholder="暱稱" aria-label="暱稱" value="${esc(ls.get('ll-name', ''))}"><input name="t" maxlength="200" placeholder="寫下你的心得…" aria-label="留言內容" required><button>送出</button></form>
+      <div class="meta" id="cmsg" role="status"></div>
+    </div>`;
 }
 async function loadComments(id) {
   try { S.cms[id] = await api('/rest/v1/comments?select=name,body,created_at&order=created_at.asc&game_id=eq.' + encodeURIComponent(id)) }
   catch (e) { S.cms[id] = []; msg('留言載入失敗：' + e.message) }
-  render();
+  if (S.cur === id) renderDetail();
 }
+function route() {
+  const m = location.hash.match(/^#g-(.+)$/), id = m && decodeURIComponent(m[1]);
+  const d = $('dlg');
+  if (id && S.games.some(g => g.id === id)) {
+    S.cur = id; renderDetail();
+    if (!d.open) { S.wallTop = $('wall').scrollTop; d.showModal() }
+    loadComments(id);
+  } else {
+    S.cur = null;
+    if (d.open) {
+      d.close();
+      const t = S.wallTop || 0;
+      $('wall').scrollTop = t;
+      $('wall').focus({ preventScroll: true });
+      requestAnimationFrame(() => { $('wall').scrollTop = t });
+    }
+  }
+}
+function closeDetail() { if (location.hash) history.replaceState(null, '', location.pathname + location.search); route() }
+$('close').addEventListener('click', closeDetail);
+$('dlg').addEventListener('cancel', e => { e.preventDefault(); closeDetail() });
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) closeDetail() });
+addEventListener('hashchange', route);
 
-$('grid').addEventListener('click', async e => {
-  const b = e.target.closest('button[data-a]'); if (!b) return;
-  const id = b.closest('.card').dataset.id, a = b.dataset.a;
-  if (a === 'cm') { S.open[id] = !S.open[id]; render(); if (S.open[id]) loadComments(id); return }
+$('dbody').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'); if (!b || !S.cur) return;
+  const id = S.cur;
   b.disabled = true;
   try {
-    if (a === 'like') {
+    if (b.dataset.a === 'like') {
       const on = await api('/rest/v1/rpc/toggle_like', { method: 'POST', body: { p_game: id, p_device: device } });
       if (on) mine.likes[id] = 1; else delete mine.likes[id];
-    }
-    if (a === 'star') {
+    } else {
       const n = +b.dataset.n;
       await api('/rest/v1/rpc/rate_game', { method: 'POST', body: { p_game: id, p_device: device, p_stars: n } });
       mine.stars[id] = n;
     }
     ls.set('ll-mine', mine);
     await loadGames();
-  } catch (err) { msg('沒辦法送出：' + err.message); b.disabled = false }
+  } catch (err) { $('cmsg').textContent = '沒辦法送出：' + err.message; b.disabled = false }
 });
-$('grid').addEventListener('submit', async e => {
+$('dbody').addEventListener('submit', async e => {
   e.preventDefault();
-  const f = e.target, id = f.closest('.card').dataset.id;
+  const f = e.target, id = S.cur;
   const name = f.n.value.trim().slice(0, 12) || '玩家', body = f.t.value.trim().slice(0, 200);
-  if (!body) return;
+  if (!body || !id) return;
   ls.set('ll-name', f.n.value.trim());
   try {
     await api('/rest/v1/comments', { method: 'POST', body: { game_id: id, name, body }, prefer: 'return=minimal' });
-    f.t.value = ''; msg('留言送出了！爸媽看過之後就會顯示，謝謝你～');
-  } catch (err) { msg('留言沒有送出：' + err.message) }
+    f.t.value = ''; $('cmsg').textContent = '留言送出了！爸媽看過之後就會顯示，謝謝你～';
+  } catch (err) { $('cmsg').textContent = '留言沒有送出：' + err.message }
 });
+
+// ---------- data ----------
+async function loadGames() {
+  try {
+    S.games = await api('/rest/v1/game_stats?select=*');
+    msg(`共 ${S.games.length} 個遊戲`);
+    renderWall();
+    if (S.cur) renderDetail();
+  } catch (e) { msg('遊戲清單載入失敗：' + e.message + '（請稍後重新整理）') }
+}
+$('q').addEventListener('input', () => { S.shown = BATCH; $('wall').scrollTop = 0; renderWall() });
+$('sort').addEventListener('change', () => { S.shown = BATCH; $('wall').scrollTop = 0; renderWall() });
 $('sugf').addEventListener('submit', async e => {
   e.preventDefault();
   const body = $('sb').value.trim().slice(0, 300); if (!body) return;
@@ -122,10 +202,8 @@ $('sugf').addEventListener('submit', async e => {
     $('sb').value = ''; $('smsg').textContent = '建議送出了，謝謝你！';
   } catch (err) { $('smsg').textContent = '建議沒有送出：' + err.message }
 });
-$('q').addEventListener('input', render);
-$('sort').addEventListener('change', render);
 
-if (configured()) loadGames(); else msg('網站還沒設定資料庫：請在 config.js 填入 Supabase 的網址和金鑰。');
+if (configured()) loadGames().then(route); else msg('網站還沒設定資料庫：請在 config.js 填入 Supabase 的網址和金鑰。');
 }
 </script>
 </body>
