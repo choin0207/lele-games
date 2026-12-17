@@ -1,4 +1,4 @@
-:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#1d1606);--card:light-dark(#fff,#2b2210);--ink:light-dark(#141414,#fff4d6);--mute:light-dark(#5a5140,#c9b98f);--acc:light-dark(#1f5fff,#6f9bff);--hot:#ff3d5a;--line:light-dark(#141414,#5d4c25)}
+:root{color-scheme:dark;--bg:#040814;--card:rgb(10 20 44 / .86);--ink:#e8f1ff;--mute:#93a9cf;--acc:#2f8cff;--hot:#ff3d5a;--line:#2f5fae;--glow:0 0 18px rgb(64 150 255 / .35)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
 header,main,footer{max-width:1240px;margin:0 auto;padding:0 16px}
@@ -92,3 +92,9 @@ footer{padding-bottom:30px;font-size:14px;color:var(--mute)}
 #picd{max-width:min(92vw,520px);border:3px solid var(--line);border-radius:18px;padding:18px}
 #picd::backdrop{background:rgb(0 0 0 / .45)}
 .nw{white-space:nowrap}
+/* space background: optional picture + particle canvas (fx.js) */
+body{background:radial-gradient(ellipse at 20% 10%,#0d2350 0%,transparent 55%),radial-gradient(ellipse at 85% 80%,#0a1c46 0%,transparent 50%),var(--bg);background-attachment:fixed}
+body.has-bg{background:linear-gradient(rgb(4 8 20 / .35),rgb(4 8 20 / .35)),url(assets/images/bg-space.jpg) center/cover fixed,var(--bg)}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+h1{color:#fff;text-shadow:0 0 18px rgb(80 170 255 / .7)}
+#wall,.box,dialog{box-shadow:var(--glow);backdrop-filter:blur(3px)}
