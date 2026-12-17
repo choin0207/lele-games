@@ -7,7 +7,7 @@
 <meta name="description" content="樂樂自己做的遊戲都在這裡，點一下就能玩，還可以按讚、評分和留言。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header>
@@ -29,7 +29,7 @@
 <main>
   <div id="wall" tabindex="0" aria-label="遊戲方塊牆，按住往下拖曳可以看更多遊戲">
     <div id="grid"></div>
-    <div id="more" aria-hidden="true"></div>
+    <button id="more" type="button"></button>
   </div>
   <p class="hint" id="hint">↕ 按住方塊牆往下拖，看更多遊戲</p>
   <section class="box">
@@ -46,13 +46,13 @@
   <div id="dbody"></div>
 </dialog>
 
-<script src="config.js?v=2"></script>
-<script src="common.js?v=2"></script>
+<script src="config.js?v=4"></script>
+<script src="common.js?v=4"></script>
 <script>
 {
-const BATCH = 24;
+
 const COLORS = ['#1f5fff', '#ff3d5a', '#00a36c', '#8a4dff', '#ff7a00', '#0096b4', '#d6337f', '#4a6b00'];
-const S = { games: [], cms: {}, shown: BATCH, cur: null };
+const S = { games: [], cms: {}, shown: 0, cur: null };
 const mine = ls.get('ll-mine', { likes: {}, stars: {} });
 let device = ls.get('ll-device', '');
 if (!device) { device = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); ls.set('ll-device', device) }
@@ -67,23 +67,36 @@ function list() {
 }
 
 // ---------- tile wall ----------
+// columns currently shown by the auto-fill grid
+const cols = () => Math.max(1, getComputedStyle($('grid')).gridTemplateColumns.split(' ').filter(Boolean).length);
+// one batch = whole rows, at least enough to fill the wall twice over
+const step = () => { const c = cols(), tile = $('grid').clientWidth / c || 150; return c * Math.max(3, Math.ceil(2 * ($('wall').clientHeight || 600) / tile)) };
+
 function renderWall() {
-  const top = $('wall').scrollTop;
+  const w = $('wall'), top = w.scrollTop, c = cols();
+  if (!S.shown) S.shown = step();
+  S.shown = Math.ceil(S.shown / c) * c;            // never leave a half-empty last row
   const all = list(), show = all.slice(0, S.shown);
   $('grid').innerHTML = show.map(g => `<button class="tile" data-id="${esc(g.id)}" style="--c:${color(g.id)}">
       <span class="ti">${esc(g.icon || '🎮')}</span>
       <span class="tt">${esc(g.title)}</span>
       <span class="ts"><span>♥ ${g.likes}</span><span>${stars(g)}</span><span>💬 ${g.comments}</span></span>
     </button>`).join('') || (S.games.length ? '<p class="empty">沒有符合的遊戲。</p>' : '');
-  $('more').textContent = all.length > show.length ? `還有 ${all.length - show.length} 個遊戲，繼續往下拖 ↓` : (all.length > 8 ? '已經到底囉！' : '');
-  $('hint').hidden = all.length <= 8;
-  $('wall').scrollTop = top;
+  const left = all.length - show.length, scrolls = w.scrollHeight > w.clientHeight + 4;
+  $('more').textContent = left > 0 ? `還有 ${left} 個遊戲 ↓ 往下拖或點這裡` : (scrolls ? '已經到底囉！' : '');
+  $('more').hidden = !$('more').textContent;
+  $('more').disabled = left <= 0;
+  $('hint').hidden = !scrolls;
+  w.scrollTop = top;
+  fill();
 }
-// load the next batch when the bottom of the wall comes into view
-const io = new IntersectionObserver(es => {
-  if (es.some(e => e.isIntersecting) && S.shown < list().length) { S.shown += BATCH; renderWall() }
-}, { root: $('wall'), rootMargin: '200px' });
-io.observe($('more'));
+// add the next batch whenever the bottom of the wall is near (also when nothing scrolls yet)
+function fill() {
+  const w = $('wall');
+  if (S.shown < list().length && w.scrollTop + w.clientHeight >= w.scrollHeight - 300) { S.shown += step(); renderWall() }
+}
+$('wall').addEventListener('scroll', fill, { passive: true });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderWall, 150) });
 
 // drag-to-scroll for mouse / pen (touch already scrolls natively)
 {
@@ -96,12 +109,13 @@ io.observe($('more'));
     if (!drag) return;
     const dy = e.clientY - drag.y;
     if (!drag.moved && Math.abs(dy) > 6) { drag.moved = true; w.setPointerCapture(drag.id); w.classList.add('dragging') }
-    if (drag.moved) w.scrollTop = drag.top - dy;
+    if (drag.moved) { w.scrollTop = drag.top - dy; fill() }
   });
   const end = () => { if (drag?.moved) { w.dataset.justDragged = '1'; setTimeout(() => delete w.dataset.justDragged, 0) } drag = null; w.classList.remove('dragging') };
   w.addEventListener('pointerup', end); w.addEventListener('pointercancel', end);
   w.addEventListener('click', e => {
     if (w.dataset.justDragged) { e.preventDefault(); e.stopPropagation(); return }
+    if (e.target.closest('#more')) { if (S.shown < list().length) { S.shown += step(); renderWall() } return }
     const t = e.target.closest('.tile'); if (t) location.hash = 'g-' + t.dataset.id;
   }, true);
 }
@@ -192,8 +206,8 @@ async function loadGames() {
     if (S.cur) renderDetail();
   } catch (e) { msg('遊戲清單載入失敗：' + e.message + '（請稍後重新整理）') }
 }
-$('q').addEventListener('input', () => { S.shown = BATCH; $('wall').scrollTop = 0; renderWall() });
-$('sort').addEventListener('change', () => { S.shown = BATCH; $('wall').scrollTop = 0; renderWall() });
+$('q').addEventListener('input', () => { S.shown = 0; $('wall').scrollTop = 0; renderWall() });
+$('sort').addEventListener('change', () => { S.shown = 0; $('wall').scrollTop = 0; renderWall() });
 $('sugf').addEventListener('submit', async e => {
   e.preventDefault();
   const body = $('sb').value.trim().slice(0, 300); if (!body) return;
