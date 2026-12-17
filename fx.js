@@ -6,10 +6,22 @@
   document.body.prepend(cv);
   const ctx = cv.getContext('2d');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // optional background picture: used only if the file exists
+  // Background picture plus separate galaxy / nebula layers (cut from the same picture),
+  // laid out on a 3:2 stage that covers the window like background-size:cover.
+  const L = [ // name, left %, top %, width % of the stage, animation class
+    ['nebula-tl', 0, 0, 29.95, 'neb a'], ['nebula-r', 72.27, 20.51, 23.44, 'neb b'],
+    ['nebula-br', 67.06, 58.59, 32.94, 'neb c'],
+    ['galaxy-tr', 83.2, 3.52, 17.97, 'gal a'], ['galaxy-bl', 0.2, 68.36, 23.44, 'gal b'],
+  ];
   const bg = new Image();
-  bg.onload = () => document.body.classList.add('has-bg');
-  bg.src = 'assets/images/bg-space.jpg';
+  bg.onload = () => {
+    const sp = document.createElement('div'); sp.id = 'space'; sp.setAttribute('aria-hidden', 'true');
+    sp.innerHTML = '<div class="stage"><img class="base" src="' + bg.src + '" alt="">' + L.map(([n, l, t, w, c]) =>
+      `<img class="${c}" src="assets/images/${n}.webp" alt="" style="left:${l}%;top:${t}%;width:${w}%">`).join('') + '</div>';
+    document.body.prepend(sp);
+    document.body.classList.add('has-bg');
+  };
+  bg.src = 'assets/images/bg-space.jpg?v=2';
 
   let W = 0, H = 0, dpr = 1, stars = [], shoot = null, mouse = null, raf = 0;
   const LINK = 120;

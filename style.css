@@ -94,7 +94,23 @@ footer{padding-bottom:30px;font-size:14px;color:var(--mute)}
 .nw{white-space:nowrap}
 /* space background: optional picture + particle canvas (fx.js) */
 body{background:radial-gradient(ellipse at 20% 10%,#0d2350 0%,transparent 55%),radial-gradient(ellipse at 85% 80%,#0a1c46 0%,transparent 50%),var(--bg);background-attachment:fixed}
-body.has-bg{background:linear-gradient(rgb(4 8 20 / .35),rgb(4 8 20 / .35)),url(assets/images/bg-space.jpg) center/cover fixed,var(--bg)}
+body.has-bg{background:var(--bg)}
+#space{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
+#space::after{content:"";position:absolute;inset:0;background:rgb(4 8 20 / .3)}
+#space .stage{position:absolute;left:50%;top:50%;width:max(100vw,150vh);aspect-ratio:3/2;transform:translate(-50%,-50%)}
+#space img{position:absolute;display:block;user-select:none}
+#space .base{inset:0;width:100%;height:100%}
+#space .gal{aspect-ratio:1;will-change:transform}
+#space .gal.a{animation:spin 140s linear infinite,glow 9s ease-in-out infinite}
+#space .gal.b{animation:spin 200s linear infinite reverse,glow 12s ease-in-out -4s infinite}
+#space .neb{mix-blend-mode:screen;will-change:opacity,transform}
+#space .neb.a{animation:breathe 11s ease-in-out infinite}
+#space .neb.b{animation:breathe 8s ease-in-out -3s infinite}
+#space .neb.c{animation:breathe 14s ease-in-out -6s infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes glow{0%,100%{filter:brightness(.85)}50%{filter:brightness(1.35)}}
+@keyframes breathe{0%,100%{opacity:.05;transform:scale(1)}50%{opacity:.85;transform:scale(1.03)}}
+@media (prefers-reduced-motion:reduce){#space img{animation:none!important}}
 #fx{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 h1{color:#fff;text-shadow:0 0 18px rgb(80 170 255 / .7)}
 #wall,.box,dialog{box-shadow:var(--glow);backdrop-filter:blur(3px)}
