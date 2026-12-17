@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>樂樂遊戲館 · 後台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div><h1>後台統計</h1><p>只有管理者能登入。</p></div>
+  <div class="bar"><a href="index.html">← 回遊戲大廳</a><button id="out" hidden>登出</button></div>
+</header>
+<div class="status" id="st" role="status"></div>
+<main>
+  <section class="box" id="login">
+    <h2>管理者登入</h2>
+    <form id="lf" class="row"><input id="em" type="email" autocomplete="username" placeholder="Email" aria-label="Email" required><input id="pw" type="password" autocomplete="current-password" placeholder="密碼" aria-label="密碼" required><button>登入</button></form>
+  </section>
+  <div id="panel" hidden>
+    <section class="box"><h2>總覽</h2><div class="kpi" id="kpi"></div></section>
+    <section class="box">
+      <h2>待審核留言</h2>
+      <ul class="lst" id="pend"></ul>
+    </section>
+    <section class="box">
+      <h2>遊戲排名</h2>
+      <p class="meta">排名分數＝平均星數 × 評分人數 ＋ 按讚數 ＋ 留言數 × 0.5（分數越高越受歡迎）。</p>
+      <div class="scroll"><table id="rank"><thead><tr><th>#</th><th>遊戲</th><th>分數</th><th>讚</th><th>平均星</th><th>星等分布（1→5）</th><th>留言</th><th></th></tr></thead><tbody></tbody></table></div>
+    </section>
+    <section class="box">
+      <h2>收到的建議</h2>
+      <ul class="lst" id="sugl"></ul>
+    </section>
+    <section class="box">
+      <h2>已顯示的留言</h2>
+      <ul class="lst" id="cml"></ul>
+    </section>
+    <section class="box">
+      <h2>新增遊戲</h2>
+      <form id="addf" class="row4">
+        <input id="aurl" placeholder="貼上遊戲連結 https://claude.ai/artifact/…" aria-label="遊戲連結" required>
+        <input id="atitle" placeholder="遊戲名稱" aria-label="遊戲名稱" required maxlength="60">
+        <input id="aico" placeholder="圖示" aria-label="圖示（一個表情符號）" maxlength="4">
+        <button>新增</button>
+      </form>
+      <div class="meta" id="amsg" role="status"></div>
+    </section>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+{
+const S = { token: '', games: [], cms: [], sugs: [] };
+const msg = t => { $('st').textContent = t };
+try { S.token = sessionStorage.getItem('ll-token') || '' } catch {}
+const A = (p, o = {}) => api(p, { ...o, token: S.token });
+
+async function guard(fn) {
+  try { return await fn() } catch (e) {
+    if (e.status === 401 || /JWT/i.test(e.message)) { logout(); msg('登入已過期，請重新登入。') }
+    else msg('發生錯誤：' + e.message);
+  }
+}
+function logout() {
+  S.token = ''; try { sessionStorage.removeItem('ll-token') } catch {}
+  $('panel').hidden = true; $('login').hidden = false; $('out').hidden = true;
+}
+async function start() {
+  const me = await A('/rest/v1/admins?select=user_id');
+  if (!me || !me.length) { logout(); msg('這個帳號不是管理者。'); return }
+  $('login').hidden = true; $('panel').hidden = false; $('out').hidden = false;
+  await load();
+}
+async function load() {
+  const [g, c, s] = await Promise.all([
+    A('/rest/v1/game_stats?select=*'),
+    A('/rest/v1/comments?select=*&order=created_at.desc'),
+    A('/rest/v1/suggestions?select=*&order=created_at.desc')
+  ]);
+  S.games = g; S.cms = c; S.sugs = s;
+  render(); msg('資料已更新 ' + fmtTime(Date.now()));
+}
+function render() {
+  const title = Object.fromEntries(S.games.map(g => [g.id, g.title]));
+  const rows = S.games.map(g => ({ g, d: [g.s1, g.s2, g.s3, g.s4, g.s5], score: g.avg_stars * g.raters + g.likes + g.comments * .5 })).sort((a, b) => b.score - a.score);
+  const raters = S.games.reduce((a, g) => a + g.raters, 0), starSum = S.games.reduce((a, g) => a + g.avg_stars * g.raters, 0);
+  const pend = S.cms.filter(c => !c.approved), ok = S.cms.filter(c => c.approved);
+  $('kpi').innerHTML = [['遊戲數', S.games.length], ['總按讚', S.games.reduce((a, g) => a + g.likes, 0)], ['評分次數', raters], ['全站平均星', raters ? (starSum / raters).toFixed(2) : '—'], ['待審留言', pend.length], ['已顯示留言', ok.length], ['建議', S.sugs.length]]
+    .map(([k, v]) => `<div>${k}<b>${esc(v)}</b></div>`).join('');
+  $('rank').tBodies[0].innerHTML = rows.map((r, i) => {
+    const mx = Math.max(1, ...r.d);
+    return `<tr><td class="n">${i + 1}</td><td><a href="${esc(safeUrl(r.g.url))}" target="_blank" rel="noopener">${esc(r.g.icon || '🎮')} ${esc(r.g.title)}</a></td><td class="n">${r.score.toFixed(1)}</td><td class="n">${r.g.likes}</td><td class="n">${r.g.raters ? (+r.g.avg_stars).toFixed(2) + '（' + r.g.raters + '）' : '—'}</td><td><div class="dist" title="${r.d.join(' / ')}">${r.d.map((c, j) => `<i style="height:${c / mx * 100}%" aria-label="${j + 1} 星 ${c} 次"></i>`).join('')}</div></td><td class="n">${r.g.comments}</td><td><button class="sm" data-a="delgame" data-id="${esc(r.g.id)}">移除</button></td></tr>`;
+  }).join('');
+  const li = (c, btns) => `<li class="${c.approved ? '' : 'pend'}">【${esc(title[c.game_id] || '?')}】<b>${esc(c.name)}</b>：${esc(c.body)}<small>${esc(fmtTime(c.created_at))}</small>${btns}</li>`;
+  $('pend').innerHTML = pend.length ? pend.map(c => li(c, `<button class="sm" data-a="ok" data-id="${c.id}">通過</button><button class="sm" data-a="delc" data-id="${c.id}">刪除</button>`)).join('') : '<li>沒有待審核的留言。</li>';
+  $('cml').innerHTML = ok.length ? ok.map(c => li(c, `<button class="sm" data-a="hide" data-id="${c.id}">隱藏</button><button class="sm" data-a="delc" data-id="${c.id}">刪除</button>`)).join('') : '<li>還沒有留言。</li>';
+  $('sugl').innerHTML = S.sugs.length ? S.sugs.map(s => `<li><b>${esc(s.name)}</b>：${esc(s.body)}<small>${esc(fmtTime(s.created_at))}</small><button class="sm" data-a="dels" data-id="${s.id}">刪除</button></li>`).join('') : '<li>還沒有建議。</li>';
+}
+
+$('lf').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!configured()) { msg('請先在 config.js 填入 Supabase 的網址和金鑰。'); return }
+  try {
+    const r = await api('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: $('em').value.trim(), password: $('pw').value } });
+    S.token = r.access_token; try { sessionStorage.setItem('ll-token', S.token) } catch {}
+    $('pw').value = '';
+    await guard(start);
+  } catch (err) { msg('登入失敗：' + err.message) }
+});
+$('out').addEventListener('click', () => { logout(); msg('已登出。') });
+$('panel').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const id = b.dataset.id, a = b.dataset.a, q = encodeURIComponent(id);
+  guard(async () => {
+    b.disabled = true;
+    if (a === 'ok') await A('/rest/v1/comments?id=eq.' + q, { method: 'PATCH', body: { approved: true }, prefer: 'return=minimal' });
+    if (a === 'hide') await A('/rest/v1/comments?id=eq.' + q, { method: 'PATCH', body: { approved: false }, prefer: 'return=minimal' });
+    if (a === 'delc') await A('/rest/v1/comments?id=eq.' + q, { method: 'DELETE', prefer: 'return=minimal' });
+    if (a === 'dels') await A('/rest/v1/suggestions?id=eq.' + q, { method: 'DELETE', prefer: 'return=minimal' });
+    if (a === 'delgame') {
+      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '確定移除？'; b.disabled = false; return }
+      await A('/rest/v1/games?id=eq.' + q, { method: 'DELETE', prefer: 'return=minimal' });
+    }
+    await load();
+  });
+});
+$('addf').addEventListener('submit', e => {
+  e.preventDefault();
+  const p = parseGameUrl($('aurl').value);
+  if (!p) { $('amsg').textContent = '連結要是 https://claude.ai/artifact/ 或 https://claude.ai/code/artifact/ 開頭。'; return }
+  if (S.games.some(g => g.id === p.id)) { $('amsg').textContent = '這個遊戲已經在清單裡了。'; return }
+  guard(async () => {
+    await A('/rest/v1/games', { method: 'POST', body: { id: p.id, url: p.url, title: $('atitle').value.trim().slice(0, 60), icon: $('aico').value.trim() || '🎮' }, prefer: 'return=minimal' });
+    $('addf').reset(); $('amsg').textContent = '新增成功！';
+    await load();
+  });
+});
+
+if (!configured()) msg('網站還沒設定資料庫：請在 config.js 填入 Supabase 的網址和金鑰。');
+else if (S.token) guard(start);
+}
+</script>
+</body>
+</html>

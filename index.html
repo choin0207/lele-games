@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>樂樂遊戲館</title>
+<meta name="description" content="樂樂自己做的遊戲都在這裡，點一下就能玩，還可以按讚、評分和留言。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>樂樂遊戲館</h1>
+    <p>自己做的遊戲都在這裡！點「開始玩」就能玩，玩完記得按讚、評分、留言。</p>
+  </div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="找遊戲…" aria-label="找遊戲">
+    <select id="sort" aria-label="排序">
+      <option value="new">最新加入</option>
+      <option value="like">最多讚</option>
+      <option value="star">評分最高</option>
+      <option value="cm">最多留言</option>
+    </select>
+  </div>
+</header>
+<div class="status" id="st" role="status">遊戲載入中…</div>
+<main>
+  <div id="grid"></div>
+  <section class="box">
+    <h2>給樂樂的建議</h2>
+    <p class="meta">想要什麼新遊戲？哪裡可以更好玩？寫給樂樂，只有樂樂和爸媽看得到。</p>
+    <form id="sugf" class="row"><input id="sn" maxlength="12" placeholder="暱稱" aria-label="暱稱"><input id="sb" maxlength="300" placeholder="我的建議是…" aria-label="建議內容" required><button>送出建議</button></form>
+    <div class="meta" id="smsg" role="status"></div>
+  </section>
+</main>
+<footer>按讚和評分每台裝置算一次。留言會先經過爸媽審核才會顯示。 · <a href="admin.html">管理</a></footer>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+{
+const S = { games: [], open: {}, cms: {} };
+const mine = ls.get('ll-mine', { likes: {}, stars: {} });
+let device = ls.get('ll-device', '');
+if (!device) { device = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); ls.set('ll-device', device) }
+const msg = t => { $('st').textContent = t };
+
+function render() {
+  const q = $('q').value.trim().toLowerCase(), so = $('sort').value;
+  const k = { new: g => -Date.parse(g.created_at), like: g => -g.likes, star: g => -g.avg_stars, cm: g => -g.comments }[so];
+  const list = S.games.filter(g => !q || String(g.title).toLowerCase().includes(q)).sort((a, b) => k(a) - k(b));
+  $('grid').innerHTML = list.map(g => {
+    const my = mine.stars[g.id] || 0, cm = S.cms[g.id];
+    return `<article class="card" data-id="${esc(g.id)}">
+      <div class="top"><div class="ico">${esc(g.icon || '🎮')}</div>
+        <div><h2>${esc(g.title)}</h2>
+        <div class="meta">${g.raters ? `★ ${(+g.avg_stars).toFixed(1)}（${g.raters} 人評分）` : '還沒有人評分'} · ${g.comments} 則留言</div></div></div>
+      <a class="play" href="${esc(safeUrl(g.url))}" target="_blank" rel="noopener">▶ 開始玩</a>
+      <div class="acts">
+        <button class="like${mine.likes[g.id] ? ' on' : ''}" data-a="like" aria-pressed="${!!mine.likes[g.id]}">♥ 讚 ${g.likes}</button>
+        <div class="stars" role="group" aria-label="給星星">${[1, 2, 3, 4, 5].map(n => `<button data-a="star" data-n="${n}" class="${n <= my ? 'on' : ''}" aria-label="${n} 顆星">★</button>`).join('')}</div>
+        <button data-a="cm" aria-expanded="${!!S.open[g.id]}">💬 留言</button>
+      </div>
+      ${S.open[g.id] ? `<div class="cm">
+        <ul>${!cm ? '<li>載入中…</li>' : cm.length ? cm.map(c => `<li><b>${esc(c.name)}</b>${esc(c.body)}<small>${esc(fmtTime(c.created_at))}</small></li>`).join('') : '<li>還沒有留言，當第一個吧！</li>'}</ul>
+        <form data-a="send"><input name="n" maxlength="12" placeholder="暱稱" aria-label="暱稱" value="${esc(ls.get('ll-name', ''))}"><input name="t" maxlength="200" placeholder="寫下你的心得…" aria-label="留言內容" required><button>送出</button></form>
+      </div>` : ''}
+    </article>`;
+  }).join('') || (S.games.length ? '<p>沒有符合的遊戲。</p>' : '');
+}
+
+async function loadGames() {
+  try {
+    S.games = await api('/rest/v1/game_stats?select=*');
+    msg(`共 ${S.games.length} 個遊戲`);
+    render();
+  } catch (e) { msg('遊戲清單載入失敗：' + e.message + '（請稍後重新整理）') }
+}
+async function loadComments(id) {
+  try { S.cms[id] = await api('/rest/v1/comments?select=name,body,created_at&order=created_at.asc&game_id=eq.' + encodeURIComponent(id)) }
+  catch (e) { S.cms[id] = []; msg('留言載入失敗：' + e.message) }
+  render();
+}
+
+$('grid').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const id = b.closest('.card').dataset.id, a = b.dataset.a;
+  if (a === 'cm') { S.open[id] = !S.open[id]; render(); if (S.open[id]) loadComments(id); return }
+  b.disabled = true;
+  try {
+    if (a === 'like') {
+      const on = await api('/rest/v1/rpc/toggle_like', { method: 'POST', body: { p_game: id, p_device: device } });
+      if (on) mine.likes[id] = 1; else delete mine.likes[id];
+    }
+    if (a === 'star') {
+      const n = +b.dataset.n;
+      await api('/rest/v1/rpc/rate_game', { method: 'POST', body: { p_game: id, p_device: device, p_stars: n } });
+      mine.stars[id] = n;
+    }
+    ls.set('ll-mine', mine);
+    await loadGames();
+  } catch (err) { msg('沒辦法送出：' + err.message); b.disabled = false }
+});
+$('grid').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, id = f.closest('.card').dataset.id;
+  const name = f.n.value.trim().slice(0, 12) || '玩家', body = f.t.value.trim().slice(0, 200);
+  if (!body) return;
+  ls.set('ll-name', f.n.value.trim());
+  try {
+    await api('/rest/v1/comments', { method: 'POST', body: { game_id: id, name, body }, prefer: 'return=minimal' });
+    f.t.value = ''; msg('留言送出了！爸媽看過之後就會顯示，謝謝你～');
+  } catch (err) { msg('留言沒有送出：' + err.message) }
+});
+$('sugf').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = $('sb').value.trim().slice(0, 300); if (!body) return;
+  try {
+    await api('/rest/v1/suggestions', { method: 'POST', body: { name: $('sn').value.trim().slice(0, 12) || '玩家', body }, prefer: 'return=minimal' });
+    $('sb').value = ''; $('smsg').textContent = '建議送出了，謝謝你！';
+  } catch (err) { $('smsg').textContent = '建議沒有送出：' + err.message }
+});
+$('q').addEventListener('input', render);
+$('sort').addEventListener('change', render);
+
+if (configured()) loadGames(); else msg('網站還沒設定資料庫：請在 config.js 填入 Supabase 的網址和金鑰。');
+}
+</script>
+</body>
+</html>
