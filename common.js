@@ -31,4 +31,12 @@ function parseGameUrl(u) {
   return m ? { id: m[2], url: 'https://claude.ai/' + (m[1] || '') + 'artifact/' + m[2] } : null;
 }
 const safeUrl = u => /^https:\/\//.test(u || '') ? u : '#';
+// game picture: claude.ai preview or any https image the admin linked
+const thumbUrl = u => /^https:\/\/[^\s"'<>]+$/.test(u || '') ? u : '';
+// crop = { x, y: focus point in %, z: zoom 1-4 } -> style for a square <img> with object-fit:cover
+function cropStyle(c) {
+  const n = (v, lo, hi, d) => Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d;
+  const x = n(c?.x, 0, 100, 50), y = n(c?.y, 0, 100, 50), z = n(c?.z, 1, 4, 1);
+  return `object-position:${x}% ${y}%;transform-origin:${x}% ${y}%;transform:scale(${z})`;
+}
 const fmtTime = t => new Date(t).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });

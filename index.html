@@ -7,7 +7,7 @@
 <meta name="description" content="樂樂自己做的遊戲都在這裡，點一下就能玩，還可以按讚、評分和留言。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header>
@@ -46,8 +46,8 @@
   <div id="dbody"></div>
 </dialog>
 
-<script src="config.js?v=4"></script>
-<script src="common.js?v=4"></script>
+<script src="config.js?v=6"></script>
+<script src="common.js?v=6"></script>
 <script>
 {
 
@@ -77,7 +77,8 @@ function renderWall() {
   if (!S.shown) S.shown = step();
   S.shown = Math.ceil(S.shown / c) * c;            // never leave a half-empty last row
   const all = list(), show = all.slice(0, S.shown);
-  $('grid').innerHTML = show.map(g => `<button class="tile" data-id="${esc(g.id)}" style="--c:${color(g.id)}">
+  $('grid').innerHTML = show.map(g => `<button class="tile${thumbUrl(g.thumb) ? ' pic' : ''}" data-id="${esc(g.id)}" style="--c:${color(g.id)}">
+      ${thumbUrl(g.thumb) ? `<img class="tp" src="${esc(thumbUrl(g.thumb))}" style="${cropStyle(g.crop)}" alt="" loading="lazy" draggable="false">` : ''}
       <span class="ti">${esc(g.icon || '🎮')}</span>
       <span class="tt">${esc(g.title)}</span>
       <span class="ts"><span>♥ ${g.likes}</span><span>${stars(g)}</span><span>💬 ${g.comments}</span></span>
@@ -97,6 +98,13 @@ function fill() {
 }
 $('wall').addEventListener('scroll', fill, { passive: true });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderWall, 150) });
+
+// a picture that fails to load falls back to the emoji
+document.addEventListener('error', e => {
+  const im = e.target; if (!(im instanceof HTMLImageElement)) return;
+  if (im.classList.contains('tp')) { im.closest('.tile')?.classList.remove('pic'); im.remove() }
+  if (im.classList.contains('dp')) im.remove();
+}, true);
 
 // drag-to-scroll for mouse / pen (touch already scrolls natively)
 {
@@ -125,6 +133,7 @@ function renderDetail() {
   const g = S.games.find(x => x.id === S.cur); if (!g) return;
   const my = mine.stars[g.id] || 0, cm = S.cms[g.id];
   $('dbody').innerHTML = `
+    ${thumbUrl(g.thumb) ? `<img class="dp" src="${esc(thumbUrl(g.thumb))}" alt="${esc(g.title)} 遊戲畫面">` : ''}
     <div class="dh" style="--c:${color(g.id)}"><span class="ti">${esc(g.icon || '🎮')}</span><div><h2 id="dt">${esc(g.title)}</h2>
       <div class="meta">${g.raters ? `★ ${(+g.avg_stars).toFixed(1)}（${g.raters} 人評分）` : '還沒有人評分'} · ♥ ${g.likes} · ${g.comments} 則留言</div></div></div>
     <a class="play" href="${esc(safeUrl(g.url))}" target="_blank" rel="noopener">▶ 開始玩</a>

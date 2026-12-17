@@ -7,7 +7,7 @@
 <title>樂樂遊戲館 · 後台</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header>
@@ -29,6 +29,7 @@
     <section class="box">
       <h2>遊戲排名</h2>
       <p class="meta">排名分數＝平均星數 × 評分人數 ＋ 按讚數 ＋ 留言數 × 0.5（分數越高越受歡迎）。</p>
+      <p><button id="rt">重新抓取全部預覽圖</button> <span class="meta" id="rtmsg">樂樂更新遊戲後，按這裡讓方塊換成新畫面。</span></p>
       <div class="scroll"><table id="rank"><thead><tr><th>#</th><th>遊戲</th><th>分數</th><th>讚</th><th>平均星</th><th>星等分布（1→5）</th><th>留言</th><th></th></tr></thead><tbody></tbody></table></div>
     </section>
     <section class="box">
@@ -41,19 +42,36 @@
     </section>
     <section class="box">
       <h2>新增遊戲</h2>
-      <form id="addf" class="row4">
-        <input id="aurl" placeholder="貼上遊戲連結 https://claude.ai/artifact/…" aria-label="遊戲連結" required>
-        <input id="atitle" placeholder="遊戲名稱" aria-label="遊戲名稱" required maxlength="60">
-        <input id="aico" placeholder="圖示" aria-label="圖示（一個表情符號）" maxlength="4">
-        <button>新增</button>
+      <form id="addf">
+        <div class="row4">
+          <input id="aurl" placeholder="貼上遊戲連結 https://claude.ai/artifact/…" aria-label="遊戲連結" required>
+          <input id="atitle" placeholder="遊戲名稱" aria-label="遊戲名稱" required maxlength="60">
+          <input id="aico" placeholder="表情符號" aria-label="表情符號（沒有圖片時才用）" maxlength="4">
+          <button>新增</button>
+        </div>
+        <p class="meta" id="apmsg">貼上遊戲連結後，會自動抓 claude.ai 的預覽圖。</p>
+        <input id="aimg" placeholder="圖片網址 https://…（自動抓不到、或想換別張圖時才填）" aria-label="圖片網址">
+        <div class="ced" id="aced" hidden><div class="cbox"><img alt="遊戲圖片預覽" draggable="false"></div>
+          <div><label>放大 <input type="range" min="1" max="4" step="0.05" value="1"></label> <button type="button" class="sm crs">重設</button>
+          <p class="meta">在圖上按住拖曳，選方塊要顯示的部分。</p></div></div>
       </form>
       <div class="meta" id="amsg" role="status"></div>
     </section>
   </div>
 </main>
 
-<script src="config.js?v=4"></script>
-<script src="common.js?v=4"></script>
+<dialog id="picd" aria-labelledby="pdt">
+  <h2 id="pdt">更換圖片</h2>
+  <input id="pimg" placeholder="圖片網址 https://…" aria-label="圖片網址">
+  <p class="meta" id="pmsg"></p>
+  <div class="ced" id="pced" hidden><div class="cbox"><img alt="遊戲圖片預覽" draggable="false"></div>
+          <div><label>放大 <input type="range" min="1" max="4" step="0.05" value="1"></label> <button type="button" class="sm crs">重設</button>
+          <p class="meta">在圖上按住拖曳，選方塊要顯示的部分。</p></div></div>
+  <p class="acts"><button id="psave">儲存</button> <button class="sm" id="pauto" type="button">改回自動預覽圖</button> <button class="sm" id="pclose" type="button">取消</button></p>
+</dialog>
+
+<script src="config.js?v=6"></script>
+<script src="common.js?v=6"></script>
 <script>
 {
 const S = { token: '', games: [], cms: [], sugs: [] };
@@ -95,7 +113,7 @@ function render() {
     .map(([k, v]) => `<div>${k}<b>${esc(v)}</b></div>`).join('');
   $('rank').tBodies[0].innerHTML = rows.map((r, i) => {
     const mx = Math.max(1, ...r.d);
-    return `<tr><td class="n">${i + 1}</td><td><a href="${esc(safeUrl(r.g.url))}" target="_blank" rel="noopener">${esc(r.g.icon || '🎮')} ${esc(r.g.title)}</a></td><td class="n">${r.score.toFixed(1)}</td><td class="n">${r.g.likes}</td><td class="n">${r.g.raters ? (+r.g.avg_stars).toFixed(2) + '（' + r.g.raters + '）' : '—'}</td><td><div class="dist" title="${r.d.join(' / ')}">${r.d.map((c, j) => `<i style="height:${c / mx * 100}%" aria-label="${j + 1} 星 ${c} 次"></i>`).join('')}</div></td><td class="n">${r.g.comments}</td><td><button class="sm" data-a="delgame" data-id="${esc(r.g.id)}">移除</button></td></tr>`;
+    return `<tr><td class="n">${i + 1}</td><td><a href="${esc(safeUrl(r.g.url))}" target="_blank" rel="noopener">${esc(r.g.icon || '🎮')} ${esc(r.g.title)}</a></td><td class="n">${r.score.toFixed(1)}</td><td class="n">${r.g.likes}</td><td class="n">${r.g.raters ? (+r.g.avg_stars).toFixed(2) + '（' + r.g.raters + '）' : '—'}</td><td><div class="dist" title="${r.d.join(' / ')}">${r.d.map((c, j) => `<i style="height:${c / mx * 100}%" aria-label="${j + 1} 星 ${c} 次"></i>`).join('')}</div></td><td class="n">${r.g.comments}</td><td class="nw"><button class="sm" data-a="pic" data-id="${esc(r.g.id)}">圖片</button> <button class="sm" data-a="delgame" data-id="${esc(r.g.id)}">移除</button></td></tr>`;
   }).join('');
   const li = (c, btns) => `<li class="${c.approved ? '' : 'pend'}">【${esc(title[c.game_id] || '?')}】<b>${esc(c.name)}</b>：${esc(c.body)}<small>${esc(fmtTime(c.created_at))}</small>${btns}</li>`;
   $('pend').innerHTML = pend.length ? pend.map(c => li(c, `<button class="sm" data-a="ok" data-id="${c.id}">通過</button><button class="sm" data-a="delc" data-id="${c.id}">刪除</button>`)).join('') : '<li>沒有待審核的留言。</li>';
@@ -117,6 +135,7 @@ $('out').addEventListener('click', () => { logout(); msg('已登出。') });
 $('panel').addEventListener('click', e => {
   const b = e.target.closest('button[data-a]'); if (!b) return;
   const id = b.dataset.id, a = b.dataset.a, q = encodeURIComponent(id);
+  if (a === 'pic') { openPic(id); return }
   guard(async () => {
     b.disabled = true;
     if (a === 'ok') await A('/rest/v1/comments?id=eq.' + q, { method: 'PATCH', body: { approved: true }, prefer: 'return=minimal' });
@@ -130,17 +149,122 @@ $('panel').addEventListener('click', e => {
     await load();
   });
 });
+$('rt').addEventListener('click', () => guard(async () => {
+  const b = $('rt'); b.disabled = true;
+  let ok = 0, i = 0;
+  try {
+    for (const g of S.games) {
+      $('rtmsg').textContent = `抓取中 ${++i} / ${S.games.length}：${g.title}`;
+      const t = await A('/rest/v1/rpc/refresh_thumb', { method: 'POST', body: { p_id: g.id } });
+      if (t) ok++;
+    }
+    $('rtmsg').textContent = `完成：${ok} / ${S.games.length} 個遊戲有預覽圖（自己換過的圖片不會被蓋掉）。`;
+  } finally { b.disabled = false }
+}));
+// ---- crop editor: drag to choose the part of the picture a square tile shows ----
+function cropper(root, onState) {
+  const box = root.querySelector('.cbox'), img = box.querySelector('img'), zr = root.querySelector('input[type=range]');
+  const c = { url: '', x: 50, y: 50, z: 1 };
+  const paint = () => { img.style.cssText = cropStyle(c); zr.value = c.z };
+  img.addEventListener('load', () => { root.hidden = false; onState?.('ok') });
+  img.addEventListener('error', () => { if (c.url) { root.hidden = true; onState?.('bad') } });
+  let d = null;
+  box.addEventListener('pointerdown', e => { d = { px: e.clientX, py: e.clientY, x: c.x, y: c.y }; box.setPointerCapture(e.pointerId); e.preventDefault() });
+  box.addEventListener('pointermove', e => {
+    if (!d) return;
+    // dragging right reveals more of the left side, so the focus point moves left
+    const k = 100 / box.clientWidth / Math.max(1, c.z - 0.5);
+    c.x = Math.min(100, Math.max(0, d.x - (e.clientX - d.px) * k));
+    c.y = Math.min(100, Math.max(0, d.y - (e.clientY - d.py) * k));
+    paint();
+  });
+  const end = () => { d = null }; box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+  zr.addEventListener('input', () => { c.z = +zr.value; paint() });
+  root.querySelector('.crs').addEventListener('click', () => { Object.assign(c, { x: 50, y: 50, z: 1 }); paint() });
+  return {
+    set(url, crop) {
+      Object.assign(c, { url: thumbUrl(url), x: 50, y: 50, z: 1 }, crop || {}); paint();
+      if (!c.url) { root.hidden = true; img.removeAttribute('src'); onState?.('none'); return }
+      onState?.('loading'); img.src = c.url;
+    },
+    url: () => c.url,
+    crop: () => (c.x === 50 && c.y === 50 && c.z === 1) ? null : { x: +c.x.toFixed(1), y: +c.y.toFixed(1), z: +c.z.toFixed(2) },
+  };
+}
+
+// ---- add game: try the claude.ai preview picture first, a linked image otherwise ----
+const AC = { auto: '', state: 'none' };
+const acrop = cropper($('aced'), st => {
+  AC.state = st;
+  $('aico').hidden = st === 'ok';
+  if (st === 'bad') $('apmsg').textContent = '這個圖片網址打不開，請換一個（要是圖片本身的網址，通常結尾是 .jpg 或 .png）。';
+  if (st === 'ok') $('apmsg').textContent = acrop.url() === AC.auto ? '✔ 已自動抓到預覽圖，不用填表情符號。可以拖曳圖片調整方塊要顯示的部分。' : '✔ 圖片可以用。拖曳圖片調整方塊要顯示的部分。';
+});
+let lookT = 0, lookFor = '';
+async function lookUp() {
+  const p = parseGameUrl($('aurl').value);
+  if (!p || p.url === lookFor) return;
+  lookFor = p.url; AC.auto = '';
+  if ($('aimg').value.trim()) return;               // admin already linked a picture
+  $('apmsg').textContent = '正在抓 claude.ai 的預覽圖…';
+  let t = null;
+  try { t = await A('/rest/v1/rpc/preview_thumb', { method: 'POST', body: { p_url: p.url } }) } catch {}
+  if (lookFor !== p.url || $('aimg').value.trim()) return;
+  if (t) { AC.auto = t; acrop.set(t) }
+  else { acrop.set(''); $('apmsg').textContent = '抓不到預覽圖（遊戲可能還沒公開分享）。請在下面貼一個圖片網址，或填表情符號。' }
+}
+$('aurl').addEventListener('input', () => { $('amsg').textContent = ''; clearTimeout(lookT); lookT = setTimeout(lookUp, 500) });
+$('aimg').addEventListener('change', () => {
+  const u = $('aimg').value.trim();
+  if (!u) { acrop.set(AC.auto); if (!AC.auto) $('apmsg').textContent = '沒有圖片，方塊會顯示表情符號。'; return }
+  if (!thumbUrl(u)) { $('apmsg').textContent = '圖片網址要是 https:// 開頭。'; return }
+  acrop.set(u);
+});
 $('addf').addEventListener('submit', e => {
   e.preventDefault();
   const p = parseGameUrl($('aurl').value);
   if (!p) { $('amsg').textContent = '連結要是 https://claude.ai/artifact/ 或 https://claude.ai/code/artifact/ 開頭。'; return }
   if (S.games.some(g => g.id === p.id)) { $('amsg').textContent = '這個遊戲已經在清單裡了。'; return }
+  if (AC.state === 'loading') { $('amsg').textContent = '圖片還在載入，請等一下再按新增。'; return }
+  if (AC.state === 'bad') { $('amsg').textContent = '圖片網址打不開，請換一個或清空。'; return }
+  const thumb = AC.state === 'ok' ? acrop.url() : null;
   guard(async () => {
-    await A('/rest/v1/games', { method: 'POST', body: { id: p.id, url: p.url, title: $('atitle').value.trim().slice(0, 60), icon: $('aico').value.trim() || '🎮' }, prefer: 'return=minimal' });
-    $('addf').reset(); $('amsg').textContent = '新增成功！';
+    await A('/rest/v1/games', { method: 'POST', body: { id: p.id, url: p.url, title: $('atitle').value.trim().slice(0, 60), icon: $('aico').value.trim() || '🎮', thumb, crop: thumb ? acrop.crop() : null }, prefer: 'return=minimal' });
+    $('addf').reset(); acrop.set(''); AC.auto = ''; lookFor = ''; $('aico').hidden = false;
+    $('apmsg').textContent = '貼上遊戲連結後，會自動抓 claude.ai 的預覽圖。';
+    $('amsg').textContent = thumb ? '新增成功！大廳重新整理就看得到。' : '新增成功！（沒有圖片，方塊會顯示表情符號；之後可在排名表按「圖片」補上。）';
     await load();
   });
 });
+
+// ---- change the picture of an existing game ----
+const PC = { id: '', state: 'none' };
+const pcrop = cropper($('pced'), st => {
+  PC.state = st;
+  $('pmsg').textContent = st === 'bad' ? '這個圖片網址打不開，請換一個。' : st === 'loading' ? '載入中…' : st === 'none' ? '沒有圖片，方塊會顯示表情符號。' : '拖曳圖片調整方塊要顯示的部分。';
+});
+function openPic(id) {
+  const g = S.games.find(x => x.id === id); if (!g) return;
+  PC.id = id; $('pdt').textContent = '更換圖片：' + g.title;
+  $('pimg').value = g.thumb || ''; pcrop.set(g.thumb || '', g.crop);
+  $('picd').showModal();
+}
+$('pimg').addEventListener('change', () => pcrop.set($('pimg').value.trim()));
+$('pclose').addEventListener('click', () => $('picd').close());
+$('psave').addEventListener('click', () => {
+  if (PC.state === 'bad' || PC.state === 'loading') return;
+  const thumb = PC.state === 'ok' ? pcrop.url() : null;
+  guard(async () => {
+    await A('/rest/v1/games?id=eq.' + encodeURIComponent(PC.id), { method: 'PATCH', body: { thumb, crop: thumb ? pcrop.crop() : null }, prefer: 'return=minimal' });
+    $('picd').close(); await load();
+  });
+});
+$('pauto').addEventListener('click', () => guard(async () => {
+  $('pmsg').textContent = '正在抓 claude.ai 的預覽圖…';
+  const t = await A('/rest/v1/rpc/refresh_thumb', { method: 'POST', body: { p_id: PC.id, p_force: true } });
+  if (!t) { $('pmsg').textContent = '抓不到預覽圖（遊戲可能還沒公開分享）。'; return }
+  $('pimg').value = t; pcrop.set(t); await load();
+}));
 
 if (!configured()) msg('網站還沒設定資料庫：請在 config.js 填入 Supabase 的網址和金鑰。');
 else if (S.token) guard(start);
