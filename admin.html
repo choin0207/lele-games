@@ -65,6 +65,7 @@
           </div>
           <p class="meta" id="apmsg" style="margin:0">貼上遊戲連結後，會自動抓 claude.ai 的預覽圖。</p>
           <label class="lb">圖片網址（自動抓不到、或想換別張圖時才填）<input id="aimg" placeholder="https://…"></label>
+          <label class="lb">或上傳圖片檔（會自動轉成 WebP）<input id="afile" type="file" accept="image/*"></label>
           <div class="ced" id="aced" hidden><div class="cbox"><img alt="遊戲圖片預覽" draggable="false"></div>
             <div><label>放大 <input type="range" min="1" max="4" step="0.05" value="1"></label> <button type="button" class="sm crs">重設</button>
             <p class="meta">在圖上按住拖曳，選要顯示的部分。</p></div></div>
@@ -584,6 +585,18 @@ async function lookUp() {
   else { acrop.set(''); $('apmsg').textContent = '抓不到預覽圖（遊戲可能還沒公開分享）。請貼圖片網址，或新增後在「遊戲 › 圖片」上傳。' }
 }
 $('aurl').addEventListener('input', () => { $('amsg').textContent = ''; clearTimeout(lookT); lookT = setTimeout(lookUp, 500) });
+// upload a picture file from this computer: convert to WebP, store in the "covers" bucket, then preview it
+$('afile').addEventListener('change', () => guard(async () => {
+  const f = $('afile').files[0]; if (!f) return;
+  if (f.size > 15e6) { $('apmsg').textContent = '圖片太大了（超過 15 MB）。'; return }
+  $('apmsg').textContent = '上傳中…';
+  const blob = await toWebp(f);
+  if (blob.size > 2e6) { $('apmsg').textContent = '轉檔後仍超過 2 MB，請換一張圖。'; return }
+  const name = `new-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`;
+  await A('/storage/v1/object/covers/' + name, { method: 'POST', raw: { body: blob, headers: { 'Content-Type': 'image/webp', 'x-upsert': 'false' } } });
+  const url = CFG.url.replace(/\/$/, '') + '/storage/v1/object/public/covers/' + name;
+  $('aimg').value = url; acrop.set(url);
+}));
 $('aimg').addEventListener('change', () => {
   const u = $('aimg').value.trim();
   if (!u) { acrop.set(AC.auto); return }
