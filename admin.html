@@ -605,9 +605,11 @@ $('aimg').addEventListener('change', () => {
 });
 $('addf').addEventListener('submit', e => {
   e.preventDefault();
-  const p = parseGameUrl($('aurl').value);
-  if (!p) { $('amsg').textContent = '連結要是 https://claude.ai/artifact/ 或 https://claude.ai/code/artifact/ 開頭。'; return }
-  if (S.games.some(g => g.id === p.id)) { $('amsg').textContent = '這個遊戲已經在清單裡了。'; return }
+  const u = $('aurl').value.trim();
+  if (!/^https:\/\/[^\s]+$/.test(u)) { $('amsg').textContent = '連結要以 https:// 開頭。'; return }
+  // Claude 成果沿用原本的 id；其他網址（例如 Google Apps Script）用網址雜湊當 id
+  const p = parseGameUrl(u) || { id: 'web' + [...u].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36).padStart(6, '0'), url: u };
+  if (S.games.some(g => g.id === p.id || g.url === p.url)) { $('amsg').textContent = '這個遊戲已經在清單裡了。'; return }
   if (AC.state === 'loading') { $('amsg').textContent = '圖片還在載入，請等一下再按新增。'; return }
   if (AC.state === 'bad') { $('amsg').textContent = '圖片網址打不開，請換一個或清空。'; return }
   const thumb = AC.state === 'ok' ? acrop.url() : null;
